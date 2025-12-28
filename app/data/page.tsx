@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import NotesBox from "@/app/components/NotesBox";
+
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import {
@@ -558,6 +560,55 @@ const profitQualityLabel =
               </p>
             </div>
 
+{/* Profit Quality – PDF Ready */}
+<section className={cardClass}>
+  <h2 className="text-xl font-semibold mb-4">
+    مؤشر جودة الربح
+  </h2>
+
+  <div className="grid grid-cols-3 gap-4 items-center">
+    <div className="text-center">
+      <div className="text-4xl font-bold">
+        {profitQualityScore}/100
+      </div>
+      <div className={`mt-1 text-sm font-semibold ${
+        profitQualityScore >= 75
+          ? "text-green-400"
+          : profitQualityScore >= 50
+          ? "text-yellow-400"
+          : "text-red-400"
+      }`}>
+        {profitQualityLabel}
+      </div>
+    </div>
+
+    <div className="col-span-2">
+      <p className={darkMode ? "text-gray-300" : "text-gray-700"}>
+        يقيس هذا المؤشر مدى استدامة الربح الحالي من خلال تحليل
+        الهامش التشغيلي، ضغط التكاليف، تركّز الإيرادات،
+        واستقرار الأداء عبر الزمن.
+      </p>
+
+      <ul className={`mt-3 text-sm space-y-1 ${
+        darkMode ? "text-gray-400" : "text-gray-600"
+      }`}>
+        <li>• هامش الربح الحالي: {margin}%</li>
+        <li>• ضغط التكاليف: {Math.round(costPressureRatio * 100)}%</li>
+        <li>• أعلى تركّز منتج: {topShare}%</li>
+        <li>• تذبذب الأداء: {volatility}</li>
+      </ul>
+    </div>
+  </div>
+
+  <p className={`mt-4 text-xs ${
+    darkMode ? "text-gray-500" : "text-gray-500"
+  }`}>
+    * هذا المؤشر تحليلي استرشادي ويُعرض ضمن التقرير لأغراض
+    الفهم والتقييم فقط، ولا يمثل توصية مباشرة.
+  </p>
+</section>
+
+
 <section className={cardClass}>
   <h2 className="text-xl font-semibold mb-3">
     مؤشر جودة الربح
@@ -804,7 +855,6 @@ const profitQualityLabel =
               + إضافة فترة
             </button>
           </div>
-
           <div className="space-y-3 mb-6">
             {periods.map((p) => (
               <div key={p.id} className="grid grid-cols-3 gap-4">
@@ -1016,6 +1066,11 @@ const profitQualityLabel =
           <p className={`mt-2 text-xs ${darkMode ? "text-gray-500" : "text-gray-500"}`}>
             ملاحظة: النتائج تعتمد على القيم المدخلة ونطاقها، وقد تختلف القراءة الفعلية وفق تفاصيل محاسبية وتشغيلية غير ممثلة هنا.
           </p>
+        </section>
+
+        {/* Notes – Page Level (واحد فقط في أسفل الصفحة) */}
+        <section className={cardClass}>
+          <NotesBox sectionTitle="ملاحظاتك حول هذا التقرير التحليلي" />
         </section>
       </div>
     </main>

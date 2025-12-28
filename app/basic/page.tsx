@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import NotesBox from "@/app/components/NotesBox";
 
 export default function BasicAnalysisPage() {
   /* ===== Theme ===== */
@@ -27,8 +28,7 @@ export default function BasicAnalysisPage() {
 
   /* ===== Calculations ===== */
   const profit = revenue - costs;
-  const margin =
-    revenue > 0 ? Math.round((profit / revenue) * 100) : 0;
+  const margin = revenue > 0 ? Math.round((profit / revenue) * 100) : 0;
 
   /* ===== Guidance ===== */
   let guidance =
@@ -37,7 +37,7 @@ export default function BasicAnalysisPage() {
   if (revenue > 0) {
     if (profit > 0) {
       guidance =
-        "تشير القيم المدخلة إلى وجود فائض تشغيلي وفق قراءة توضـيحية مبسطة لهذه الفترة.";
+        "تشير القيم المدخلة إلى وجود فائض تشغيلي وفق قراءة توضيحية مبسطة لهذه الفترة.";
     } else if (profit === 0) {
       guidance =
         "تشير القيم المدخلة إلى نقطة تعادل بين الإيرادات والتكاليف ضمن قراءة أساسية.";
@@ -79,7 +79,7 @@ export default function BasicAnalysisPage() {
             <div>
               <h1 className="text-2xl font-bold">القراءة الأساسية</h1>
               <p className="text-sm text-gray-400 mt-1">
-                قراءة سريعة لحالة واحدة دون تحليل زمني أو سيناريوهات مستقبلية
+                قراءة سريعة لحالة واحدة دون تحليل زمني أو سيناريوهات
               </p>
             </div>
           </div>
@@ -105,9 +105,7 @@ export default function BasicAnalysisPage() {
 
         {/* Inputs */}
         <section className={cardClass}>
-          <h2 className="text-lg font-semibold mb-4">
-            البيانات الأساسية
-          </h2>
+          <h2 className="text-lg font-semibold mb-4">البيانات الأساسية</h2>
 
           <div className="grid grid-cols-2 gap-6">
             <div>
@@ -156,38 +154,22 @@ export default function BasicAnalysisPage() {
           </div>
 
           <div className={cardClass}>
-            <div className="text-sm text-gray-400">
-              الهامش التقريبي %
-            </div>
-            <div className="text-2xl font-bold">
-              {margin}%
-            </div>
+            <div className="text-sm text-gray-400">الهامش التقريبي %</div>
+            <div className="text-2xl font-bold">{margin}%</div>
           </div>
 
           <div className={cardClass}>
-            <div className="text-sm text-gray-400">
-              الحالة
-            </div>
+            <div className="text-sm text-gray-400">الحالة</div>
             <div className="text-lg font-semibold">
-              {profit > 0
-                ? "فائض"
-                : profit === 0
-                ? "تعادل"
-                : "عجز"}
+              {profit > 0 ? "فائض" : profit === 0 ? "تعادل" : "عجز"}
             </div>
           </div>
         </section>
 
         {/* Guidance */}
         <section className={cardClass}>
-          <h2 className="text-lg font-semibold mb-2">
-            قراءة إرشادية
-          </h2>
-          <p
-            className={
-              darkMode ? "text-gray-300" : "text-gray-700"
-            }
-          >
+          <h2 className="text-lg font-semibold mb-2">قراءة إرشادية</h2>
+          <p className={darkMode ? "text-gray-300" : "text-gray-700"}>
             {guidance}
           </p>
           <p
@@ -195,12 +177,14 @@ export default function BasicAnalysisPage() {
               darkMode ? "text-gray-400" : "text-gray-600"
             }`}
           >
-            هذه القراءة لأغراض تجريبية وتوضيحية فقط، ولا تمثل
-            توصية مالية أو استثمارية، ولا تُستخدم لاتخاذ قرارات.
+            هذه القراءة لأغراض تجريبية فقط ولا تمثل توصية مالية أو استثمارية.
           </p>
         </section>
 
-        {/* CTA – Trial Exploration */}
+        {/* ✅ Notes Box — واحد فقط في أسفل الصفحة */}
+        <NotesBox sectionTitle="ملاحظاتك حول القراءة الأساسية" />
+
+        {/* CTA */}
         <section
           className={`rounded-2xl p-6 border ${
             darkMode
@@ -216,8 +200,7 @@ export default function BasicAnalysisPage() {
               darkMode ? "text-gray-300" : "text-gray-600"
             }`}
           >
-            المستوى التالي يضيف بعد الزمن والمقارنة بين الفترات،
-            ويُعرض حاليًا ضمن التجربة الاستكشافية للمنصة.
+            المستوى التالي يضيف أبعادًا تشخيصية أوسع.
           </p>
 
           <Link

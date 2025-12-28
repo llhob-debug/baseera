@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import NotesBox from "@/app/components/NotesBox";
+
 import {
   BarChart,
   Bar,
@@ -114,12 +116,24 @@ export default function IntermediateAnalysisPage() {
             </div>
           </div>
 
-          <Link
-            href="/"
-            className="rounded-lg bg-black px-4 py-2 text-sm text-white hover:bg-gray-900"
-          >
-            العودة
-          </Link>
+          <div className="flex gap-3">
+            {/* Dark Mode Toggle Button */}
+            <button
+              onClick={() => setDarkMode(!darkMode)}
+              className={`rounded-lg border px-4 py-2 text-sm ${
+                darkMode ? "hover:bg-gray-700" : "hover:bg-gray-200"
+              }`}
+            >
+              {darkMode ? "🌙 داكن" : "☀️ فاتح"}
+            </button>
+
+            <Link
+              href="/"
+              className="rounded-lg bg-black px-4 py-2 text-sm text-white hover:bg-gray-900"
+            >
+              العودة
+            </Link>
+          </div>
         </header>
 
         {/* Inputs */}
@@ -190,7 +204,7 @@ export default function IntermediateAnalysisPage() {
           </ResponsiveContainer>
         </section>
 
-        {/* 🔒 Performance Fragility */}
+        {/* Performance Fragility */}
         <section
           className={`rounded-2xl p-6 border ${
             darkMode
@@ -218,6 +232,9 @@ export default function IntermediateAnalysisPage() {
             الربح والاتجاه الزمني والمخاطر التشغيلية.
           </p>
         </section>
+
+        {/* Notes Box – واحد فقط في أسفل الصفحة */}
+        <NotesBox sectionTitle="القراءة الموسعة" />
       </div>
     </main>
   );
