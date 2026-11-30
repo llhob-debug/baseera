@@ -1,8 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import Link from "next/link";
+import styles from "@/app/reports.module.css";
 import NotesBox from "@/app/components/NotesBox";
 import { financialNumber as read } from "@/lib/financial-number";
 import { usePeriodInputs } from "@/lib/use-period-inputs";
@@ -49,7 +51,7 @@ function AmountField({ id, label, value, set, min = 0, max, placeholder }: {
 }
 
 function Metric({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  return <div className="min-w-0 rounded-xl border theme-border p-3">
+  return <div className={styles.metricCell}>
     <dt className="text-sm muted">{label}</dt><dd className={"mt-1 break-words text-xl font-bold " + (tone ?? "")}><bdi>{value}</bdi></dd>
   </div>;
 }
@@ -157,23 +159,26 @@ export default function DataPage() {
     finally { setPdfMode(false); }
   }
 
-  return <main id="main-content" className="report-page">
-    <div id="report" className="mx-auto max-w-6xl report-stack">
-      <header className="section-heading report-heading">
+  return <main id="main-content" className={`report-page ${styles.page} ${styles.advanced}`}>
+    <div id="report" className={`mx-auto report-stack ${styles.workspace} ${styles.advancedGrid}`}
+      style={{ "--rail-rows": base ? 8 : 7 } as CSSProperties} data-capture={pdfMode || undefined}>
+      <header className={`section-heading report-heading ${styles.masthead}`}>
         <div>{pdfMode && <Image src="/brand/logo.png" alt="بصيرة" width={110} height={74} unoptimized />}
+          <Link href="/#reports" className={styles.backlink} data-html2canvas-ignore>تقارير الأداء المالي</Link>
           <h1>تحليل الأداء المالي المتقدم</h1>
           <p>احسب المبيعات اللازمة للتعادل أو لربح مستهدف، واختبر أثر السعر والحجم والتكلفة على نتيجتك.</p>
         </div>
         <button className="primary-button" onClick={exportPDF} disabled={pdfMode} data-html2canvas-ignore>
           {pdfMode ? "جارٍ إعداد التقرير…" : "تصدير PDF"}
         </button>
+        {pdfError && <p role="alert" className="loss">{pdfError}</p>}
       </header>
-      {pdfError && <p role="alert" className="loss">{pdfError}</p>}
-      <nav className="report-jumps" aria-label="أقسام التقرير المتقدم" data-html2canvas-ignore>
+      <nav className={`report-jumps ${styles.contents}`} aria-label="أقسام التقرير المتقدم" data-html2canvas-ignore>
+        <strong>أقسام التقرير</strong>
         <a href="#inputs">البيانات</a><a href="#summary">الملخص</a><a href="#threshold">التعادل والهدف</a>
         <a href="#scenarios">السيناريوهات</a><a href="#periods">الفترات</a><a href="#products">المنتجات</a>
       </nav>
-      <section id="inputs" className="report-panel">
+      <section id="inputs" className={`report-panel ${styles.inputPanel}`}>
         <h2>البيانات الأساسية</h2>
         <p className="muted mt-1 mb-4">استخدم فترة واحدة وعملة واحدة لجميع المبالغ. اكتب صفرًا إذا كان المبلغ صفرًا.</p>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -183,7 +188,7 @@ export default function DataPage() {
         </div>
         <p className="muted mt-3 text-sm">أدخل في الحقل الأخير الجزء الثابت من إجمالي التكاليف، مثل إيجار الفترة. يستخدم النموذج المتبقي بوصفه تكلفة متغيرة مع حجم المبيعات.</p>
       </section>
-      <section id="summary" className="report-panel">
+      <section id="summary" className={`report-panel ${styles.resultPanel}`}>
         <h2>الملخص التنفيذي</h2>
         {base ? <>
           <dl className="my-4 grid grid-cols-2 gap-3 sm:grid-cols-3">

@@ -3,6 +3,7 @@ import SiteNav from "./components/SiteNav";
 import MarketTicker from "./components/MarketTicker";
 import type { Metadata } from "next";
 import Script from "next/script";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "بصيرة | تحليل الأداء المالي والعملات المشفّرة",
@@ -64,7 +65,13 @@ export default function RootLayout({
         <MarketTicker />
         {children}
         <footer className="site-footer"><div className="site-foot-inner">
-          <strong>بصيرة</strong><span>قراءات مالية لأغراض توضيحية وتعليمية.</span>
+          <div><Link href="/" className="foot-brand">بصيرة</Link><p>قراءات مالية لأغراض توضيحية وتعليمية.</p></div>
+          <nav aria-label="روابط التذييل">
+            <Link href="/basic">حساب الربح</Link>
+            <Link href="/intermediate">مقارنة الفترات</Link>
+            <Link href="/data">التقرير المتقدم</Link>
+            <Link href="/crypto">سوق العملات</Link>
+          </nav>
         </div></footer>
       </body>
     </html>

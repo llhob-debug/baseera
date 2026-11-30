@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import styles from "@/app/reports.module.css";
 import NotesBox from "@/app/components/NotesBox";
 import { financialNumber } from "@/lib/financial-number";
 import { usePeriodInputs } from "@/lib/use-period-inputs";
@@ -29,13 +30,14 @@ export default function BasicAnalysisPage() {
   const targetGap = Math.abs(difference) < Number.EPSILON * Math.max(1, spending, ceiling) * 4 ? 0 : difference;
   const invalid = (revenue !== "" && parsedSales === null) || (costs !== "" && parsedCosts === null);
 
-  return <main id="main-content" className="report-page">
-    <div className="mx-auto max-w-4xl report-stack">
-      <header className="section-heading">
+  return <main id="main-content" className={`report-page ${styles.page} ${styles.basic}`}>
+    <div className={`mx-auto report-stack ${styles.workspace} ${styles.paired}`}>
+      <header className={`section-heading ${styles.masthead}`}>
+        <Link href="/#reports" className={styles.backlink}>تقارير الأداء المالي</Link>
         <h1>القراءة الأساسية</h1>
         <p>كم تبقّى من مبيعاتك بعد التكاليف؟ أدخل رقمين من الفترة نفسها وبالعملة نفسها.</p>
       </header>
-      <section className="report-panel">
+      <section className={`report-panel ${styles.inputPanel}`}>
         <h2>بيانات الفترة</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div><label htmlFor="revenue">الإيرادات</label>
@@ -45,16 +47,18 @@ export default function BasicAnalysisPage() {
         </div>
         <p className="mt-3 text-sm muted">تشمل التكاليف ما يخص هذه الفترة من شراء وتشغيل وأجور وغيرها. ينتقل الرقمان معك بين التقارير داخل علامة التبويب هذه.</p>
       </section>
-      {!complete ? <section className="report-panel">
+      {!complete ? <section className={`report-panel ${styles.resultPanel}`}>
         <h2>كيف أقرأ النتيجة؟</h2>
         <p role="status" className="mt-2">{invalid ? "تحقّق من المبلغ في الحقل المعلّم. استخدم رقمًا موجبًا أو صفرًا، مثل ١٬٢٠٠٫٥٠." : "أكمل الإيرادات والتكاليف لعرض نتيجتك. يمكنك إدخال صفر إذا لم توجد إيرادات أو تكاليف."}</p>
-        <details className="mt-3"><summary className="cursor-pointer font-bold">شاهد مثالًا محلولًا</summary>
-          <p className="mt-2 muted">إذا كانت المبيعات ١٠٬٠٠٠ والتكاليف ٨٬٠٠٠، يتبقّى ٢٬٠٠٠. أي أن من كل ١٠٠ من المبيعات تذهب ٨٠ للتكاليف ويتبقّى ٢٠.</p>
-        </details>
+        <figure className={styles.example}>
+          <figcaption>مثال على مبيعات بقيمة ١٠٠</figcaption>
+          <div className={styles.splitBar} aria-hidden="true"><span style={{ width: "80%" }} /></div>
+          <div className={styles.barLabels}><span>٨٠ تكاليف</span><span>٢٠ ربح</span></div>
+        </figure>
       </section> : <>
-        <section className="report-panel" aria-labelledby="result-title">
+        <section className={`report-panel ${styles.resultPanel}`} aria-labelledby="result-title">
           <h2 id="result-title">ماذا تعني أرقامك؟</h2>
-          <dl className="price-metrics">
+          <dl className={styles.metrics}>
             <div><dt>{profit < 0 ? "خسارة الفترة" : "ربح الفترة"}</dt><dd className={profit > 0 ? "gain" : profit < 0 ? "loss" : ""}><bdi>{show(Math.abs(profit))}</bdi></dd></div>
             <div><dt>هامش الربح</dt><dd><bdi>{Number.isFinite(margin) ? pct(margin) : "غير معرّف"}</bdi></dd></div>
             <div><dt>حالة الفترة</dt><dd>{sales === 0 && spending === 0 ? "دون نشاط" : profit > 0 ? "ربح" : profit < 0 ? "خسارة" : "تعادل"}</dd></div>
@@ -65,7 +69,7 @@ export default function BasicAnalysisPage() {
               {" "}{profit < 0 ? <>تزيد التكلفة على المبيعات بمقدار <bdi>{show(Math.abs(margin))}</bdi> لكل ١٠٠.</> : profit > 0 ? <>يتبقّى لك <bdi>{show(margin)}</bdi> بعد التكاليف التي أدخلتها.</> : "غطّت المبيعات التكاليف بالكامل."}</>}</p>
           <p className="mt-2 text-sm muted">الربح محسوب من البنود التي أدخلتها. رصيد النقد يتأثر أيضًا بمواعيد التحصيل والسداد.</p>
         </section>
-        {sales > 0 && <section className="report-panel">
+        {sales > 0 && <section className={`report-panel ${styles.fullWidth}`}>
           <h2>كم يمكن أن أنفق لتحقيق هامشي المستهدف؟</h2>
           <p className="mt-2 muted">اختر الهامش الذي تريده لنفس حجم الإيرادات لمعرفة الحد الأعلى للتكاليف.</p>
           <label htmlFor="target-margin" className="mt-3 block">هامش الربح المستهدف (٪)</label>
@@ -77,7 +81,7 @@ export default function BasicAnalysisPage() {
             : "اختر نسبة بين ٠٪ و١٠٠٪."}</p>}
         </section>}
       </>}
-      <section className="report-panel">
+      <section className={`report-panel ${styles.nextReport}`}>
         <h2>هل تحسّن الربح عن الفترة الماضية؟</h2>
         <p className="mt-2 mb-4 muted">أضف أرقام الفترة السابقة لتعرف مقدار التغيّر وما يعود منه إلى المبيعات أو التكاليف.</p>
         <Link href="/intermediate" className="primary-button">قارن فترتين</Link>

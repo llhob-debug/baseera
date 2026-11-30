@@ -1,0 +1,96 @@
+.page {
+  --market-action: #294db6;
+  --market-chart: #3a62da;
+  --market-ink: #244494;
+  --market-wash: #ebf0ff;
+  --market-paper: #f6f7fb;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding: clamp(1.75rem, 4vw, 3.35rem) clamp(1rem, 4.6vw, 4.25rem) 3rem;
+}
+:global([data-theme="dark"]) .page {
+  --market-action: #3d5ed0;
+  --market-chart: #88a3ff;
+  --market-ink: #b0c1ff;
+  --market-wash: #252e48;
+  --market-paper: #1b2029;
+}
+.explorer, .chartSide, .instrument, .search { min-width: 0; }
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(18rem, .85fr);
+  align-items: end;
+  gap: clamp(1rem, 4vw, 3.2rem);
+  margin-bottom: 1.6rem;
+}
+.heading h1 { font-weight: 830; font-size: clamp(1.7rem, 3.8vw, 3.15rem); line-height: 1.4; color: var(--text); }
+.heading p { margin-top: .4rem; color: var(--muted); line-height: 1.85; }
+.search label { display: block; color: var(--muted); font-size: .82rem; font-weight: 690; margin-bottom: .35rem; }
+.page .searchRow { display: flex; gap: 0; padding: .22rem; background: var(--field); border: 1px solid var(--control-edge, var(--line)); border-radius: .62rem; }
+.page .searchRow:focus-within { outline: 2px solid var(--market-chart); outline-offset: 2px; }
+.page .searchRow input { min-width: 0; flex: 1; border: 0; border-radius: .3rem; padding: .4rem .62rem; font-size: 1rem; background: transparent; }
+.page .searchRow input:focus { outline: none; }
+.searchButton { min-width: 4.6rem; min-height: 2.6rem; color: #fff; background: var(--market-action); border-radius: .42rem; font-size: .9rem; font-weight: 730; }
+.searchButton:hover { filter: brightness(1.13); }
+.resultPanel { background: var(--panel); border: 1px solid var(--line); border-radius: .8rem; padding: 1rem 1.2rem; }
+.page .results { margin: 0; }
+.page .results ul { max-height: 28rem; }
+.instrument { background: var(--panel); border: 1px solid var(--line); border-radius: .86rem; box-shadow: 0 4px 18px rgba(19,32,66,.045); }
+.instrument > :global(.market-status) { min-height: 9rem; padding: 1.25rem; }
+.page .toolbar { display: flex; justify-content: space-between; gap: .8rem 1.1rem; align-items: center; flex-wrap: wrap; padding: 1rem clamp(1rem, 2.5vw, 1.7rem); border-bottom: 1px solid var(--line); }
+.page .coinTitle { display: flex; align-items: center; flex-wrap: wrap; gap: .28rem .72rem; font-size: clamp(1.3rem, 2.1vw, 1.8rem); font-weight: 780; }
+.pair { display: inline-flex; align-items: baseline; gap: .28rem; padding: .2rem .56rem; font-family: ui-monospace, monospace; font-size: .8rem; line-height: 1.4; background: var(--market-wash); color: var(--market-ink); border-radius: .3rem; font-weight: 700; }
+.pair span { opacity: .85; font-weight: 500; }
+.page .periods { display: flex; gap: .2rem; border: 0; padding: .17rem; border-radius: .5rem; background: var(--market-paper); }
+.page .periods button { color: var(--muted); font-size: .86rem; min-height: 2.35rem; padding: .3rem .88rem; }
+.page .periods [aria-pressed="true"] { background: var(--market-action); color: white; border-radius: .38rem; }
+.board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 26%); }
+.chartSide { padding: clamp(1rem, 2.5vw, 1.7rem); }
+.page .quote { display: flex; align-items: end; gap: 1.2rem 2rem; flex-wrap: wrap; margin: 0 0 1.25rem; padding: 0; border: 0; }
+.page .quote dt, .page .metricList dt { color: var(--muted); font-size: .83rem; }
+.page .quote .lastPrice { font-size: clamp(2rem, 4.8vw, 3.5rem); color: var(--text); line-height: 1.17; font-weight: 750; }
+.quote dd { margin-top: .36rem; }
+.page .change dd { font-size: clamp(1.05rem, 2vw, 1.4rem); line-height: 1.5; }
+.page .plot { height: clamp(15rem, 24vw, 21rem); margin-inline-start: -.25rem; }
+.caption { margin-top: .65rem; font-size: .76rem; color: var(--muted); line-height: 1.8; }
+.statistics { min-width: 0; padding: 1.25rem clamp(1rem,2.2vw,1.55rem); background: var(--market-paper); border-inline-start: 1px solid var(--line); }
+.statistics h3, .range h4 { font-weight: 760; color: var(--text); }
+.statistics h3 { font-size: 1.04rem; }
+.page .metricList { display: block; margin: .7rem 0 0; }
+.page .metricList > div { padding: .54rem 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+.page .metricList dd { margin-top: .1rem; font-weight: 730; font-size: 1.12rem; }
+.range { margin: .85rem 0 .3rem; }
+.range h4 { font-size: .83rem; }
+.gauge { position: relative; height: .3rem; background: var(--line); border-radius: .25rem; margin: .75rem .25rem .35rem; }
+.gauge span { position: absolute; width: .65rem; height: .65rem; top: 50%; transform: translate(-50%,-50%); border-radius: 50%; background: var(--market-chart); outline: 2px solid var(--market-paper); }
+.rangeEnds { display: flex; justify-content: space-between; font-size: .7rem; color: var(--muted); }
+.page .reading { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .9rem; }
+.page .reading p { font-size: .86rem; line-height: 1.9; }
+.risk { padding: 0 clamp(1rem, 2.5vw, 1.7rem); border-top: 1px solid var(--line); }
+.risk summary { display: flex; align-items: center; gap: .7rem; padding: .9rem 0; min-height: 3.35rem; cursor: pointer; font-size: .94rem; font-weight: 730; color: var(--text); }
+.risk summary::-webkit-details-marker { display: none; }
+.risk summary::before { content: ""; border: solid var(--market-chart); border-width: 0 0 2px 2px; width: .52rem; height: .52rem; transform: rotate(45deg); }
+.risk[open] summary::before { transform: rotate(-45deg); }
+.risk[open] { padding-bottom: 1.2rem; }
+.page .riskMetrics > div { background: var(--market-paper); }
+.attribution { margin-top: 1rem; font-size: .8rem; color: var(--muted); }
+.attribution a { font-weight: 650; color: var(--market-ink); text-decoration: underline; text-underline-offset: .17em; }
+@media (max-width: 52rem) {
+  .top { grid-template-columns: 1fr; gap: .9rem; }
+  .search { max-width: 38rem; width: 100%; }
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .statistics { border-inline-start: 0; border-top: 1px solid var(--line); }
+  .page .metricList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem 1rem; }
+  .page .metricList > div:last-child { grid-column: auto; }
+  .range { max-width: 26rem; }
+}
+@media (max-width: 32rem) {
+  .page { padding: 1.35rem .85rem 2.15rem; }
+  .top { margin-bottom: 1.1rem; }
+  .page .metricList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page .metricList > div:last-child { grid-column: 1 / -1; }
+  .page .toolbar { gap: .6rem; }
+  .page .periods button { padding-inline: .7rem; }
+  .page .quote { gap: .6rem 1.2rem; }
+  .page .plot { height: 14.5rem; }
+}

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import styles from "@/app/reports.module.css";
 import NotesBox from "@/app/components/NotesBox";
 import { financialNumber as readAmount } from "@/lib/financial-number";
 import { usePeriodInputs } from "@/lib/use-period-inputs";
@@ -76,7 +78,7 @@ function Comparison({ now, previous }: { now: Period; previous: Period }) {
   ];
   const largest = Math.max(Math.abs(salesEffect), Math.abs(costEffect));
   return <>
-    <section className="report-panel" aria-labelledby="comparison-heading">
+    <section className={`report-panel ${styles.fullWidth}`} aria-labelledby="comparison-heading">
       <h2 id="comparison-heading">ما الذي غيّر نتيجة النشاط؟</h2>
       <p className="my-3 text-lg font-bold">
         {change === 0 ? "بقيت النتيجة ثابتة" : (change > 0 ? "تحسّنت النتيجة بمقدار " : "تراجعت النتيجة بمقدار ") + format(Math.abs(change))}
@@ -100,7 +102,7 @@ function Comparison({ now, previous }: { now: Period; previous: Period }) {
       <p>{nextStep(now, previous)}</p>
     </section>
 
-    <section className="report-panel" aria-labelledby="period-details">
+    <section className={`report-panel ${styles.fullWidth}`} aria-labelledby="period-details">
       <h2 id="period-details">تفاصيل المقارنة</h2>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-start text-sm">
@@ -140,13 +142,14 @@ export default function IntermediateAnalysisPage() {
   ];
   const now = readPeriod(fields[0].value, fields[1].value);
   const previous = readPeriod(fields[2].value, fields[3].value);
-  return <main id="main-content" className="report-page">
-    <div className="mx-auto max-w-5xl report-stack">
-      <header className="section-heading">
+  return <main id="main-content" className={`report-page ${styles.page} ${styles.comparison}`}>
+    <div className={`mx-auto report-stack ${styles.workspace} ${styles.paired}`}>
+      <header className={`section-heading ${styles.masthead}`}>
+        <Link href="/#reports" className={styles.backlink}>تقارير الأداء المالي</Link>
         <h1>القراءة الموسّعة</h1>
         <p>قارن نتيجتي فترتين واعرف كم أضاف تغيّر الإيرادات وكم استهلك تغيّر التكاليف.</p>
       </header>
-      <section className="report-panel">
+      <section className={`report-panel ${styles.inputPanel}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2>بيانات الفترتين</h2>
           {(sample || fields.every((f) => f.value === "")) && <button className="secondary-button px-3 py-2 text-sm"
@@ -154,21 +157,32 @@ export default function IntermediateAnalysisPage() {
         </div>
         {sample && <p role="status" className="my-2 font-semibold text-[var(--accent)]">تُعرض الآن أرقام مثال توضيحي.</p>}
         <p className="mb-4 mt-2 text-sm muted">اختر فترتين متساويتين في المدة، مثل شهرين، واستخدم العملة نفسها وبنود التكاليف نفسها. أدخل الصفر عند انعدام المبلغ.</p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {fields.map((field) => <MoneyField key={field.id} {...field} readOnly={sample} />)}
+        <div className={styles.periods}>
+          {[{ name: "الفترة الحالية", items: fields.slice(0, 2) }, { name: "الفترة السابقة", items: fields.slice(2) }].map(period =>
+            <fieldset key={period.name} className={styles.period}>
+              <legend>{period.name}</legend>
+              {period.items.map(field => <MoneyField key={field.id} {...field} readOnly={sample} />)}
+            </fieldset>
+          )}
         </div>
       </section>
-      <section className="report-panel" aria-labelledby="current-result">
+      <section className={`report-panel ${styles.resultPanel}`} aria-labelledby="current-result">
         <h2 id="current-result">نتيجة الفترة الحالية</h2>
         {now ? <>
-          <dl className="mt-3 grid grid-cols-2 gap-3">
+          <dl className={styles.metrics}>
             <div><dt className="muted text-sm">{now.result < 0 ? "الخسارة" : now.result > 0 ? "الربح" : "النتيجة"}</dt>
               <dd className={"text-2xl font-bold " + (now.result < 0 ? "loss" : now.result > 0 ? "gain" : "")}><bdi>{format(Math.abs(now.result))}</bdi></dd></div>
             <div><dt className="muted text-sm">الهامش</dt><dd className="text-2xl font-bold"><bdi>{now.margin === null ? "—" : format(now.margin) + "٪"}</bdi></dd></div>
           </dl>
           <p className="mt-3 text-sm muted">النتيجة تساوي الإيرادات مطروحًا منها التكاليف التي أدخلتها. {now.margin === null ? "يتطلب حساب الهامش إيرادات موجبة." : "الهامش هو نسبة هذه النتيجة إلى الإيرادات."}</p>
           {!previous && <p className="mt-3">أكمل إيرادات وتكاليف الفترة السابقة لتعرف ما الذي تغيّر.</p>}
-        </> : <p className="empty-chart mt-3">أدخل إيرادات وتكاليف الفترة الحالية لعرض نتيجتها وهامشها.</p>}
+        </> : <>
+          <p className="empty-chart mt-3">أدخل إيرادات وتكاليف الفترة الحالية لعرض نتيجتها وهامشها.</p>
+          <dl className={styles.formulas}>
+            <div><dt>نتيجة الفترة</dt><dd>الإيرادات − التكاليف</dd></div>
+            <div><dt>هامش الربح</dt><dd>(نتيجة الفترة ÷ الإيرادات) × ١٠٠٪</dd></div>
+          </dl>
+        </>}
       </section>
       {now && previous && <Comparison now={now} previous={previous} />}
       <NotesBox sectionTitle="القراءة الموسعة" />
