@@ -467,13 +467,13 @@ const profitQualityLabel =
   if (!mounted) return null;
 
   /* ===== Shared styles ===== */
-  const inputClass = `w-full rounded-lg border px-4 py-2 mt-1 outline-none ${
+  const inputClass = `w-full rounded-lg border px-4 py-2 mt-1 focus-visible:ring-2 focus-visible:ring-blue-500 ${
     darkMode
       ? "bg-gray-800 border-gray-700 text-white placeholder-gray-400"
       : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
   }`;
 
-  const cardClass = `rounded-2xl p-6 ${pdfMode ? "shadow-none" : "shadow"} ${
+  const cardClass = `rounded-2xl p-4 sm:p-6 ${pdfMode ? "shadow-none" : "shadow"} ${
     darkMode ? "bg-gray-900" : "bg-white"
   }`;
 
@@ -485,8 +485,8 @@ const profitQualityLabel =
       : "bg-red-600/90";
 
   return (
-    <main
-      className={`min-h-screen px-6 py-12 ${
+    <main id="main-content"
+      className={`report-page min-h-screen px-4 py-6 sm:px-6 sm:py-10 ${
         darkMode ? "bg-gray-800 text-gray-100" : "bg-gray-100 text-gray-900"
       }`}
     >
@@ -501,9 +501,10 @@ const profitQualityLabel =
         </div>
 
         {/* Header */}
-        <header className="flex items-center justify-between">
-          <div className="flex items-center gap-6">
+        <header className="flex flex-wrap items-center justify-between gap-y-3">
+          <div className="flex items-center gap-3 sm:gap-6">
             <Image
+              className="h-auto w-20 shrink-0 sm:w-28"
               src="/brand/logo.png"
               alt="بصيرة"
               width={pdfMode ? 120 : 200}
@@ -524,7 +525,7 @@ const profitQualityLabel =
             </div>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={() => setDarkMode(!darkMode)}
               className={`rounded-lg border px-4 py-2 text-sm ${
@@ -552,7 +553,7 @@ const profitQualityLabel =
 
         {/* Executive Snapshot */}
         <section className={cardClass}>
-          <div className="flex items-start justify-between gap-6">
+          <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(200px,0.45fr)]">
             <div>
               <h2 className="text-xl font-semibold mb-2">الملخص التنفيذي</h2>
               <p className={darkMode ? "text-gray-300" : "text-gray-700"}>
@@ -560,84 +561,7 @@ const profitQualityLabel =
               </p>
             </div>
 
-{/* Profit Quality – PDF Ready */}
-<section className={cardClass}>
-  <h2 className="text-xl font-semibold mb-4">
-    مؤشر جودة الربح
-  </h2>
-
-  <div className="grid grid-cols-3 gap-4 items-center">
-    <div className="text-center">
-      <div className="text-4xl font-bold">
-        {profitQualityScore}/100
-      </div>
-      <div className={`mt-1 text-sm font-semibold ${
-        profitQualityScore >= 75
-          ? "text-green-400"
-          : profitQualityScore >= 50
-          ? "text-yellow-400"
-          : "text-red-400"
-      }`}>
-        {profitQualityLabel}
-      </div>
-    </div>
-
-    <div className="col-span-2">
-      <p className={darkMode ? "text-gray-300" : "text-gray-700"}>
-        يقيس هذا المؤشر مدى استدامة الربح الحالي من خلال تحليل
-        الهامش التشغيلي، ضغط التكاليف، تركّز الإيرادات،
-        واستقرار الأداء عبر الزمن.
-      </p>
-
-      <ul className={`mt-3 text-sm space-y-1 ${
-        darkMode ? "text-gray-400" : "text-gray-600"
-      }`}>
-        <li>• هامش الربح الحالي: {margin}%</li>
-        <li>• ضغط التكاليف: {Math.round(costPressureRatio * 100)}%</li>
-        <li>• أعلى تركّز منتج: {topShare}%</li>
-        <li>• تذبذب الأداء: {volatility}</li>
-      </ul>
-    </div>
-  </div>
-
-  <p className={`mt-4 text-xs ${
-    darkMode ? "text-gray-500" : "text-gray-500"
-  }`}>
-    * هذا المؤشر تحليلي استرشادي ويُعرض ضمن التقرير لأغراض
-    الفهم والتقييم فقط، ولا يمثل توصية مباشرة.
-  </p>
-</section>
-
-
-<section className={cardClass}>
-  <h2 className="text-xl font-semibold mb-3">
-    مؤشر جودة الربح
-  </h2>
-
-  <div className="flex items-center gap-6">
-    <div className="text-4xl font-bold">
-      {profitQualityScore}/100
-    </div>
-
-    <div>
-      <div className="text-lg font-semibold mb-1">
-        {profitQualityLabel}
-      </div>
-      <p className={`text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
-        يقيس هذا المؤشر مدى استدامة الربح الحالي بناءً على
-        الهامش، استقرار الأداء عبر الزمن، ضغط التكاليف،
-        وتركيّز الإيرادات.
-      </p>
-    </div>
-  </div>
-
-  <p className={`mt-4 text-xs ${darkMode ? "text-gray-500" : "text-gray-500"}`}>
-    * مؤشر تحليلي استرشادي، لا يمثل توصية مباشرة أو توقعًا مستقبليًا.
-  </p>
-</section>
-
-
-            <div className="min-w-[220px]">
+<div className="min-w-0">
               <div
                 className={`rounded-xl p-4 border ${
                   darkMode ? "border-gray-800" : "border-gray-200"
@@ -661,7 +585,7 @@ const profitQualityLabel =
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-4 gap-4 text-sm">
+          <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div className={`rounded-xl p-4 border ${darkMode ? "border-gray-800" : "border-gray-200"}`}>
               <div className="text-gray-400">نقطة التعادل</div>
               <div className="text-xl font-bold mt-1">{breakEvenRevenue}</div>
@@ -682,7 +606,7 @@ const profitQualityLabel =
         </section>
 
         {/* Summary Cards */}
-        <section className="grid grid-cols-4 gap-4">
+        <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label: "الإيرادات", value: revenue },
             { label: "التكاليف", value: costs },
@@ -708,14 +632,61 @@ const profitQualityLabel =
           ))}
         </section>
 
+<section className={cardClass}>
+  <h2 className="text-xl font-semibold mb-4">
+    مؤشر جودة الربح
+  </h2>
+
+  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+    <div className="text-center">
+      <div className="text-4xl font-bold">
+        {profitQualityScore}/100
+      </div>
+      <div className={`mt-1 text-sm font-semibold ${
+        profitQualityScore >= 75
+          ? "text-green-400"
+          : profitQualityScore >= 50
+          ? "text-yellow-400"
+          : "text-red-400"
+      }`}>
+        {profitQualityLabel}
+      </div>
+    </div>
+
+    <div className="sm:col-span-2">
+      <p className={darkMode ? "text-gray-300" : "text-gray-700"}>
+        يقيس هذا المؤشر مدى استدامة الربح الحالي من خلال تحليل
+        الهامش التشغيلي، ضغط التكاليف، تركّز الإيرادات،
+        واستقرار الأداء عبر الزمن.
+      </p>
+
+      <ul className={`mt-3 text-sm space-y-1 ${
+        darkMode ? "text-gray-400" : "text-gray-600"
+      }`}>
+        <li>• هامش الربح الحالي: {margin}%</li>
+        <li>• ضغط التكاليف: {Math.round(costPressureRatio * 100)}%</li>
+        <li>• أعلى تركّز منتج: {topShare}%</li>
+        <li>• تذبذب الأداء: {volatility}</li>
+      </ul>
+    </div>
+  </div>
+
+  <p className={`mt-4 text-xs ${
+    darkMode ? "text-gray-500" : "text-gray-500"
+  }`}>
+    * هذا المؤشر تحليلي استرشادي ويُعرض ضمن التقرير لأغراض
+    الفهم والتقييم فقط، ولا يمثل توصية مباشرة.
+  </p>
+</section>
+
         {/* Inputs */}
         <section className={cardClass}>
           <h2 className="text-xl font-semibold mb-4">البيانات الأساسية</h2>
 
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
-              <label className="text-sm font-medium">الإيرادات</label>
-              <input
+              <label htmlFor="revenue" className="text-sm font-medium">الإيرادات</label>
+              <input id="revenue"
                 type="number"
                 value={revenue}
                 onChange={(e) => setRevenue(Number(e.target.value))}
@@ -724,8 +695,8 @@ const profitQualityLabel =
             </div>
 
             <div>
-              <label className="text-sm font-medium">التكاليف</label>
-              <input
+              <label htmlFor="costs" className="text-sm font-medium">التكاليف</label>
+              <input id="costs"
                 type="number"
                 value={costs}
                 onChange={(e) => setCosts(Number(e.target.value))}
@@ -762,7 +733,7 @@ const profitQualityLabel =
 
         {/* ================= Sensitivity (Toggle + Chart + Table) ================= */}
         <section className={cardClass}>
-          <div className="flex items-center justify-between gap-4 mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-y-3 gap-4 mb-4">
             <h2 className="text-xl font-semibold">تحليل الحساسية</h2>
 
             <div className="flex gap-2">
@@ -844,7 +815,7 @@ const profitQualityLabel =
 
         {/* Periods (Editable) + Time Series LineChart */}
         <section className={cardClass}>
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-y-3 mb-4">
             <h2 className="text-xl font-semibold">التدفق المالي عبر الزمن</h2>
             <button
               onClick={addPeriod}
@@ -857,18 +828,18 @@ const profitQualityLabel =
           </div>
           <div className="space-y-3 mb-6">
             {periods.map((p) => (
-              <div key={p.id} className="grid grid-cols-3 gap-4">
+              <div key={p.id} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="text-xs text-gray-400">الفترة</label>
-                  <input
+                  <label htmlFor={`period-${p.id}`} className="text-xs text-gray-400">الفترة</label>
+                  <input id={`period-${p.id}`}
                     value={p.period}
                     onChange={(e) => updatePeriod(p.id, "period", e.target.value)}
                     className={inputClass}
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-gray-400">إيرادات الفترة</label>
-                  <input
+                  <label htmlFor={`period-revenue-${p.id}`} className="text-xs text-gray-400">إيرادات الفترة</label>
+                  <input id={`period-revenue-${p.id}`}
                     type="number"
                     value={p.revenue}
                     onChange={(e) => updatePeriod(p.id, "revenue", e.target.value)}
@@ -876,8 +847,8 @@ const profitQualityLabel =
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-gray-400">تكاليف الفترة</label>
-                  <input
+                  <label htmlFor={`period-costs-${p.id}`} className="text-xs text-gray-400">تكاليف الفترة</label>
+                  <input id={`period-costs-${p.id}`}
                     type="number"
                     value={p.costs}
                     onChange={(e) => updatePeriod(p.id, "costs", e.target.value)}
@@ -933,7 +904,7 @@ const profitQualityLabel =
 
         {/* Products (Editable) + BarChart */}
         <section className={cardClass}>
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-y-3 mb-4">
             <h2 className="text-xl font-semibold">مساهمة المنتجات في الإيرادات</h2>
             <button
               onClick={addProduct}
@@ -949,16 +920,16 @@ const profitQualityLabel =
             {products.map((p) => (
               <div key={p.id} className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-gray-400">اسم المنتج</label>
-                  <input
+                  <label htmlFor={`product-${p.id}`} className="text-xs text-gray-400">اسم المنتج</label>
+                  <input id={`product-${p.id}`}
                     value={p.name}
                     onChange={(e) => updateProduct(p.id, "name", e.target.value)}
                     className={inputClass}
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-gray-400">% من الإيرادات</label>
-                  <input
+                  <label htmlFor={`share-${p.id}`} className="text-xs text-gray-400">% من الإيرادات</label>
+                  <input id={`share-${p.id}`}
                     type="number"
                     value={p.share}
                     onChange={(e) => updateProduct(p.id, "share", e.target.value)}
@@ -1028,7 +999,7 @@ const profitQualityLabel =
         <section className={cardClass}>
           <h2 className="text-xl font-semibold mb-4">إشارات القرار</h2>
 
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className={`rounded-xl p-4 border ${darkMode ? "border-gray-800" : "border-gray-200"}`}>
               <div className="text-sm font-semibold mb-3">✅ نقاط قوة</div>
               <ul className={`text-sm space-y-2 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>

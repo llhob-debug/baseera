@@ -1,11 +1,12 @@
 import "./globals.css";
+import SiteNav from "./components/SiteNav";
 import type { Metadata } from "next";
 import Script from "next/script";
 
 export const metadata: Metadata = {
   title: "بصيرة | منصة قراءات تحليلية مبسطة للأداء المالي",
   description:
-    "بصيرة منصة عربية تقدم قراءات تحليلية مالية مبسطة تساعد أصحاب الأنشطة التجارية على فهم الأداء المالي بوضوح وبدون تعقيد أو توصيات.",
+    "اقرأ أداء نشاطك المالي، وقارن الإيرادات والتكاليف، واستكشف حركة العملات المشفّرة من خلال رسوم وملخصات بالعربية.",
   keywords: [
     "تحليل مالي",
     "قراءات تحليلية",
@@ -42,7 +43,7 @@ export default function RootLayout({
           `}
         </Script>
       </head>
-      <body>{children}</body>
+      <body><SiteNav />{children}</body>
     </html>
   );
 }

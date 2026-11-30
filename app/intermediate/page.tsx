@@ -81,27 +81,28 @@ export default function IntermediateAnalysisPage() {
 
   if (!mounted) return null;
 
-  const cardClass = `rounded-2xl p-6 shadow ${
+  const cardClass = `rounded-2xl p-4 sm:p-6 shadow ${
     darkMode ? "bg-gray-900" : "bg-white"
   }`;
 
-  const inputClass = `w-full rounded-lg border px-4 py-2 mt-1 outline-none ${
+  const inputClass = `w-full rounded-lg border px-4 py-2 mt-1 focus-visible:ring-2 focus-visible:ring-blue-500 ${
     darkMode
       ? "bg-gray-800 border-gray-700 text-white"
       : "bg-white border-gray-300 text-gray-900"
   }`;
 
   return (
-    <main
-      className={`min-h-screen px-6 py-12 ${
+    <main id="main-content"
+      className={`report-page min-h-screen px-4 py-6 sm:px-6 sm:py-10 ${
         darkMode ? "bg-gray-800 text-gray-100" : "bg-gray-100 text-gray-900"
       }`}
     >
       <div className="mx-auto max-w-5xl space-y-12">
         {/* Header */}
-        <header className="flex items-center justify-between">
+        <header className="flex flex-wrap items-center justify-between gap-y-3">
           <div className="flex items-center gap-4">
             <Image
+              className="h-auto w-20 shrink-0 sm:w-28"
               src="/brand/logo.png"
               alt="بصيرة"
               width={140}
@@ -116,7 +117,7 @@ export default function IntermediateAnalysisPage() {
             </div>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             {/* Dark Mode Toggle Button */}
             <button
               onClick={() => setDarkMode(!darkMode)}
@@ -139,10 +140,10 @@ export default function IntermediateAnalysisPage() {
         {/* Inputs */}
         <section className={cardClass}>
           <h2 className="text-lg font-semibold mb-4">البيانات الأساسية</h2>
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
-              <label className="text-sm font-medium">الإيرادات</label>
-              <input
+              <label htmlFor="revenue" className="text-sm font-medium">الإيرادات</label>
+              <input id="revenue"
                 type="number"
                 min={0}
                 value={revenue}
@@ -153,8 +154,8 @@ export default function IntermediateAnalysisPage() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium">التكاليف</label>
-              <input
+              <label htmlFor="costs" className="text-sm font-medium">التكاليف</label>
+              <input id="costs"
                 type="number"
                 min={0}
                 value={costs}
@@ -206,7 +207,7 @@ export default function IntermediateAnalysisPage() {
 
         {/* Performance Fragility */}
         <section
-          className={`rounded-2xl p-6 border ${
+          className={`rounded-2xl p-4 sm:p-6 border ${
             darkMode
               ? "bg-gray-900 border-yellow-700"
               : "bg-white border-yellow-500"
