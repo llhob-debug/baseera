@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
+import { useMemo, useState } from "react";
 import NotesBox from "@/app/components/NotesBox";
 
 import {
@@ -17,22 +15,6 @@ import {
 } from "recharts";
 
 export default function IntermediateAnalysisPage() {
-  /* ===== Theme ===== */
-  const [mounted, setMounted] = useState(false);
-  const [darkMode, setDarkMode] = useState(true);
-
-  useEffect(() => {
-    const saved = localStorage.getItem("theme");
-    if (saved) setDarkMode(saved === "dark");
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (mounted) {
-      localStorage.setItem("theme", darkMode ? "dark" : "light");
-    }
-  }, [darkMode, mounted]);
-
   /* ===== Inputs ===== */
   const [revenue, setRevenue] = useState<number>(0);
   const [costs, setCosts] = useState<number>(0);
@@ -79,62 +61,15 @@ export default function IntermediateAnalysisPage() {
 
   const colors = ["#2563eb", "#16a34a", "#f59e0b"];
 
-  if (!mounted) return null;
-
-  const cardClass = `rounded-2xl p-4 sm:p-6 shadow ${
-    darkMode ? "bg-gray-900" : "bg-white"
-  }`;
-
-  const inputClass = `w-full rounded-lg border px-4 py-2 mt-1 focus-visible:ring-2 focus-visible:ring-blue-500 ${
-    darkMode
-      ? "bg-gray-800 border-gray-700 text-white"
-      : "bg-white border-gray-300 text-gray-900"
-  }`;
+  const inputClass = "report-input";
+  const cardClass = "report-panel";
 
   return (
-    <main id="main-content"
-      className={`report-page min-h-screen px-4 py-6 sm:px-6 sm:py-10 ${
-        darkMode ? "bg-gray-800 text-gray-100" : "bg-gray-100 text-gray-900"
-      }`}
-    >
-      <div className="mx-auto max-w-5xl space-y-12">
-        {/* Header */}
-        <header className="flex flex-wrap items-center justify-between gap-y-3">
-          <div className="flex items-center gap-4">
-            <Image
-              className="h-auto w-20 shrink-0 sm:w-28"
-              src="/brand/logo.png"
-              alt="بصيرة"
-              width={140}
-              height={140}
-              priority
-            />
-            <div>
-              <h1 className="text-2xl font-bold">القراءة الموسعة</h1>
-              <p className="text-sm text-gray-400 mt-1">
-                قراءة تشخيصية مبسطة تتجاوز الأرقام المباشرة
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            {/* Dark Mode Toggle Button */}
-            <button
-              onClick={() => setDarkMode(!darkMode)}
-              className={`rounded-lg border px-4 py-2 text-sm ${
-                darkMode ? "hover:bg-gray-700" : "hover:bg-gray-200"
-              }`}
-            >
-              {darkMode ? "🌙 داكن" : "☀️ فاتح"}
-            </button>
-
-            <Link
-              href="/"
-              className="rounded-lg bg-black px-4 py-2 text-sm text-white hover:bg-gray-900"
-            >
-              العودة
-            </Link>
-          </div>
+    <main id="main-content" className="report-page">
+      <div className="mx-auto max-w-5xl report-stack">
+        <header className="section-heading">
+          <h1>القراءة الموسّعة</h1>
+          <p>اقرأ أثر الإيرادات والتكاليف على التدفق المالي وهامش الربح.</p>
         </header>
 
         {/* Inputs */}
@@ -171,50 +106,47 @@ export default function IntermediateAnalysisPage() {
         {/* Cash Flow */}
         <section className={cardClass}>
           <h2 className="text-lg font-semibold mb-4">مؤشر التدفق المالي</h2>
-          <ResponsiveContainer width="100%" height={260}>
+          {revenue > 0 || costs > 0 ? <ResponsiveContainer width="100%" height={260}>
             <BarChart data={cashFlowChart}>
               <XAxis dataKey="name" />
               <YAxis />
               <Tooltip />
               <ReferenceLine y={0} stroke="#9ca3af" />
-              <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+              <Bar name="القيمة" dataKey="value" radius={[6, 6, 0, 0]}>
                 {cashFlowChart.map((_, i) => (
                   <Cell key={i} fill={colors[i]} />
                 ))}
               </Bar>
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer> : <p className="empty-chart">أدخل الإيرادات أو التكاليف لعرض الرسم.</p>}
         </section>
 
         {/* Revenue Distribution */}
         <section className={cardClass}>
           <h2 className="text-lg font-semibold mb-4">
-            توزيع مصادر الإيرادات
+            توزيع افتراضي لمصادر الإيرادات
           </h2>
-          <ResponsiveContainer width="100%" height={260}>
+          <p className="muted mb-4 text-sm">يفترض المثال توزيع الإيرادات بنسبة ٦٠٪ و٢٥٪ و١٥٪. أدخل نسب منتجاتك الفعلية في التقرير المتقدم.</p>
+          {revenue > 0 ? <ResponsiveContainer width="100%" height={260}>
             <BarChart data={revenueDistribution}>
               <XAxis dataKey="name" />
               <YAxis />
               <Tooltip />
-              <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+              <Bar name="القيمة" dataKey="value" radius={[6, 6, 0, 0]}>
                 {revenueDistribution.map((_, i) => (
                   <Cell key={i} fill={colors[i]} />
                 ))}
               </Bar>
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer> : <p className="empty-chart">أدخل الإيرادات لعرض التوزيع الافتراضي.</p>}
         </section>
 
         {/* Performance Fragility */}
         <section
-          className={`rounded-2xl p-4 sm:p-6 border ${
-            darkMode
-              ? "bg-gray-900 border-yellow-700"
-              : "bg-white border-yellow-500"
-          }`}
+          className={cardClass}
         >
           <h2 className="text-lg font-semibold mb-2">
-            🔒 مؤشر هشاشة الأداء (نسخة موسعة)
+            مؤشر هشاشة الأداء
           </h2>
 
           <div className="text-2xl font-bold mb-3">
@@ -224,11 +156,11 @@ export default function IntermediateAnalysisPage() {
             {fragility === "غير قابل للتقييم" && "—"}
           </div>
 
-          <p className="text-sm text-gray-400">
+          <p className="text-sm muted">
             {fragilityText[fragility]}
           </p>
 
-          <p className="mt-3 text-xs text-gray-500">
+          <p className="mt-3 text-xs muted">
             * في التحليل المتقدم يتم تحليل هشاشة الأداء بدقة أعلى وربطها بجودة
             الربح والاتجاه الزمني والمخاطر التشغيلية.
           </p>

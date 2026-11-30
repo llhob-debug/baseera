@@ -1,19 +1,21 @@
+import { tickerCoins } from "@/lib/market";
 import Explorer from "./Explorer";
 
 export const metadata = { title: "تحليل العملات المشفّرة | بصيرة" };
 
 export default async function CryptoPage({ searchParams }: {
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; coin?: string | string[] }>;
 }) {
-  const { q } = await searchParams;
+  const { q, coin } = await searchParams;
   const initialQuery = typeof q === "string" ? q.trim().slice(0, 200) : "";
-  return (
-    <main id="main-content" className="min-h-screen bg-slate-100 px-4 pb-16 pt-6 text-slate-900">
-      <div className="mx-auto max-w-5xl">
-        <h1 className="mb-6 mt-4 text-3xl font-bold">تحليل العملات المشفّرة</h1>
-        <Explorer key={initialQuery} initialQuery={initialQuery} />
-        <p className="mt-6 text-sm text-slate-600">مصدر الأسعار وحجم التداول بالدولار الأمريكي <a className="text-blue-800 underline" href="https://www.coingecko.com/">CoinGecko</a>.</p>
-      </div>
-    </main>
-  );
+  const coinId = typeof coin === "string" && coin.trim() && coin.length <= 200 && ![".", ".."].includes(coin) ? coin : tickerCoins[0].id;
+  const selected = tickerCoins.find((item) => item.id === coinId) ?? { id: coinId, name: coinId, symbol: "" };
+  return <main id="main-content" className="crypto-page">
+    <header className="section-heading">
+      <h1>تحليل العملات المشفّرة</h1>
+      <p>اختر عملة واقرأ حركة سعرها وحجم تداولها بالدولار الأمريكي.</p>
+    </header>
+    <Explorer key={initialQuery + ":" + selected.id} initialQuery={initialQuery} initialCoin={selected} />
+    <p className="source-note">بيانات السوق من <a href="https://www.coingecko.com/">CoinGecko</a>. الأوقات المعروضة بتوقيت الرياض.</p>
+  </main>;
 }

@@ -1,5 +1,6 @@
 import "./globals.css";
 import SiteNav from "./components/SiteNav";
+import MarketTicker from "./components/MarketTicker";
 import type { Metadata } from "next";
 import Script from "next/script";
 
@@ -21,14 +22,29 @@ export const metadata: Metadata = {
   },
 };
 
+// Apply the saved preference before the first paint, including full page loads.
+const themeScript = `(() => {
+  const root = document.documentElement;
+  const system = window.matchMedia("(prefers-color-scheme: dark)");
+  function apply() {
+    let choice;
+    try { choice = localStorage.getItem("theme"); } catch {}
+    root.dataset.theme = choice === "light" || choice === "dark" ? choice : system.matches ? "dark" : "light";
+  }
+  apply();
+  system.addEventListener("change", apply);
+  window.addEventListener("storage", (event) => { if (event.key === "theme" || event.key === null) apply(); });
+})();`;
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {/* Google Analytics */}
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-FHF6KBBFM9"
@@ -43,7 +59,14 @@ export default function RootLayout({
           `}
         </Script>
       </head>
-      <body><SiteNav />{children}</body>
+      <body>
+        <SiteNav />
+        <MarketTicker />
+        {children}
+        <footer className="site-footer"><div className="site-foot-inner">
+          <strong>بصيرة</strong><span>قراءات مالية لأغراض توضيحية وتعليمية.</span>
+        </div></footer>
+      </body>
     </html>
   );
 }

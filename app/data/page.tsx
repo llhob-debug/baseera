@@ -1,12 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import NotesBox from "@/app/components/NotesBox";
 
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
 import {
   BarChart,
   Bar,
@@ -39,7 +36,7 @@ type PeriodData = {
 const clamp = (n: number, min: number, max: number) =>
   Math.max(min, Math.min(max, n));
 
-const safeNumber = (n: any) =>
+const safeNumber = (n: unknown) =>
   Number.isFinite(Number(n)) ? Number(n) : 0;
 
 const median = (values: number[]) => {
@@ -53,23 +50,9 @@ const median = (values: number[]) => {
 
 /* ================= COMPONENT ================= */
 export default function DataPage() {
-  /* ===== Theme ===== */
-  const [mounted, setMounted] = useState(false);
-  const [darkMode, setDarkMode] = useState(true);
-
-  useEffect(() => {
-    const saved = localStorage.getItem("theme");
-    if (saved) setDarkMode(saved === "dark");
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (mounted)
-      localStorage.setItem("theme", darkMode ? "dark" : "light");
-  }, [darkMode, mounted]);
-
   /* ===== PDF ===== */
   const [pdfMode, setPdfMode] = useState(false);
+  const [pdfError, setPdfError] = useState("");
 
   /* ===== Core Inputs ===== */
   const [revenue, setRevenue] = useState(0);
@@ -141,6 +124,7 @@ export default function DataPage() {
   };
 
   /* ===== Core Metrics ===== */
+  const hasCoreData = revenue !== 0 || costs !== 0;
   const profit = revenue - costs;
   const margin = revenue > 0 ? Math.round((profit / revenue) * 100) : 0;
   /* ===== Charts Data ===== */
@@ -414,273 +398,47 @@ const profitQualityLabel =
     ? "جودة متوسطة"
     : "جودة منخفضة";
 
-
   /* ===== PDF Export ===== */
   const exportPDF = async () => {
+    if (pdfMode) return;
     setPdfMode(true);
-
-    await new Promise((r) => requestAnimationFrame(() => r(null)));
-    await new Promise((r) => requestAnimationFrame(() => r(null)));
-
-    window.scrollTo({ top: 0 });
-
-    const element = document.getElementById("report");
-    if (!element) {
+    setPdfError("");
+    try {
+      const { exportReport } = await import("@/lib/export-report");
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const element = document.getElementById("report");
+      if (element) await exportReport(element);
+    } catch {
+      setPdfError("تعذّر إنشاء ملف PDF. أعد المحاولة.");
+    } finally {
       setPdfMode(false);
-      return;
     }
-
-    const canvas = await html2canvas(element, {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: darkMode ? "#111827" : "#ffffff",
-      scrollY: -window.scrollY,
-    });
-
-    const imgData = canvas.toDataURL("image/png");
-
-    const pdf = new jsPDF("p", "mm", "a4");
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    const marginMm = 10;
-
-    const imgWidth = pageWidth - marginMm * 2;
-    const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-    let heightLeft = imgHeight;
-    let position = marginMm;
-
-    pdf.addImage(imgData, "PNG", marginMm, position, imgWidth, imgHeight);
-    heightLeft -= pageHeight;
-
-    while (heightLeft > 0) {
-      pdf.addPage();
-      position = marginMm - (imgHeight - heightLeft);
-      pdf.addImage(imgData, "PNG", marginMm, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-    }
-
-    pdf.save("بصيرة_تقرير_تحليلي.pdf");
-    setPdfMode(false);
   };
 
-  if (!mounted) return null;
-
-  /* ===== Shared styles ===== */
-  const inputClass = `w-full rounded-lg border px-4 py-2 mt-1 focus-visible:ring-2 focus-visible:ring-blue-500 ${
-    darkMode
-      ? "bg-gray-800 border-gray-700 text-white placeholder-gray-400"
-      : "bg-white border-gray-300 text-gray-900 placeholder-gray-500"
-  }`;
-
-  const cardClass = `rounded-2xl p-4 sm:p-6 ${pdfMode ? "shadow-none" : "shadow"} ${
-    darkMode ? "bg-gray-900" : "bg-white"
-  }`;
-
-  const badgeTone =
-    statusBadge.tone === "green"
-      ? "bg-green-600/90"
-      : statusBadge.tone === "yellow"
-      ? "bg-yellow-500/90"
-      : "bg-red-600/90";
+  const inputClass = "report-input";
+  const cardClass = "report-panel";
 
   return (
-    <main id="main-content"
-      className={`report-page min-h-screen px-4 py-6 sm:px-6 sm:py-10 ${
-        darkMode ? "bg-gray-800 text-gray-100" : "bg-gray-100 text-gray-900"
-      }`}
-    >
-      <div id="report" className="mx-auto max-w-6xl space-y-14">
-        {/* Top Trial Badge */}
-        <div className="flex justify-center">
-          <span
-            className={`inline-flex items-center rounded-full px-5 py-2 text-sm font-semibold text-white shadow ${badgeTone}`}
-          >
-            نسخة تجريبية — عرض توضيحي
-          </span>
-        </div>
-
-        {/* Header */}
-        <header className="flex flex-wrap items-center justify-between gap-y-3">
-          <div className="flex items-center gap-3 sm:gap-6">
-            <Image
-              className="h-auto w-20 shrink-0 sm:w-28"
-              src="/brand/logo.png"
-              alt="بصيرة"
-              width={pdfMode ? 120 : 200}
-              height={pdfMode ? 120 : 200}
-              priority
-              unoptimized
-            />
-
-            <div>
-              <h1 className="text-3xl font-bold">تحليل الأداء المالي (متقدم)</h1>
-              <p
-                className={`mt-1 text-sm ${
-                  darkMode ? "text-gray-400" : "text-gray-600"
-                }`}
-              >
-                لوحة قرار احترافية — تجمع المؤشرات، المخاطر، الاتجاه، والحساسية بصورة قابلة للعرض والتصدير.
-              </p>
-            </div>
+    <main id="main-content" className="report-page">
+      <div id="report" className="mx-auto max-w-6xl report-stack">
+        <header className="section-heading report-heading">
+          <div>
+            {pdfMode && <Image src="/brand/logo.png" alt="بصيرة" width={110} height={74} unoptimized />}
+            <h1>تحليل الأداء المالي المتقدم</h1>
+            <p>قارن نتائج الفترات والمنتجات، واختبر أثر تغيّر الإيرادات والتكاليف على الربح.</p>
           </div>
-
-          <div className="flex flex-wrap gap-3">
-            <button
-              onClick={() => setDarkMode(!darkMode)}
-              className={`rounded-lg border px-4 py-2 text-sm ${
-                darkMode ? "hover:bg-gray-700" : "hover:bg-gray-200"
-              }`}
-            >
-              {darkMode ? "🌙 داكن" : "☀️ فاتح"}
-            </button>
-
-            <button
-              onClick={exportPDF}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
-            >
-              📄 تصدير PDF
-            </button>
-
-            <Link
-              href="/"
-              className="rounded-lg bg-black px-4 py-2 text-sm text-white hover:bg-gray-900"
-            >
-              العودة
-            </Link>
-          </div>
+          <button className="primary-button" onClick={exportPDF} disabled={pdfMode} data-html2canvas-ignore>
+            {pdfMode ? "جارٍ إعداد التقرير…" : "تصدير PDF"}
+          </button>
         </header>
-
-        {/* Executive Snapshot */}
-        <section className={cardClass}>
-          <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(200px,0.45fr)]">
-            <div>
-              <h2 className="text-xl font-semibold mb-2">الملخص التنفيذي</h2>
-              <p className={darkMode ? "text-gray-300" : "text-gray-700"}>
-                {narrative}
-              </p>
-            </div>
-
-<div className="min-w-0">
-              <div
-                className={`rounded-xl p-4 border ${
-                  darkMode ? "border-gray-800" : "border-gray-200"
-                }`}
-              >
-                <div className={`text-xs ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
-                  الحالة
-                </div>
-                <div className="text-lg font-bold mt-1">{statusBadge.label}</div>
-
-                <div className={`mt-3 text-xs ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
-                  مؤشر الصحة
-                </div>
-                <div className="text-2xl font-bold">{healthScore}/100</div>
-
-                <div className={`mt-3 text-xs ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
-                  المخاطر
-                </div>
-                <div className="text-lg font-semibold">{riskLevel}</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-            <div className={`rounded-xl p-4 border ${darkMode ? "border-gray-800" : "border-gray-200"}`}>
-              <div className="text-gray-400">نقطة التعادل</div>
-              <div className="text-xl font-bold mt-1">{breakEvenRevenue}</div>
-            </div>
-            <div className={`rounded-xl p-4 border ${darkMode ? "border-gray-800" : "border-gray-200"}`}>
-              <div className="text-gray-400">هامش الأمان</div>
-              <div className="text-xl font-bold mt-1">{safetyMarginPct}%</div>
-            </div>
-            <div className={`rounded-xl p-4 border ${darkMode ? "border-gray-800" : "border-gray-200"}`}>
-              <div className="text-gray-400">تركيز المنتجات</div>
-              <div className="text-xl font-bold mt-1">{Math.round(concentrationIndex * 100)}%</div>
-            </div>
-            <div className={`rounded-xl p-4 border ${darkMode ? "border-gray-800" : "border-gray-200"}`}>
-              <div className="text-gray-400">الاتجاه</div>
-              <div className="text-xl font-bold mt-1">{trend}</div>
-            </div>
-          </div>
-        </section>
-
-        {/* Summary Cards */}
-        <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: "الإيرادات", value: revenue },
-            { label: "التكاليف", value: costs },
-            { label: "الربح", value: profit },
-            { label: "هامش الربح %", value: margin },
-          ].map((item, idx) => (
-            <div
-              key={idx}
-              className={`rounded-xl p-4 ${pdfMode ? "shadow-none" : "shadow"} ${
-                darkMode ? "bg-gray-900" : "bg-white"
-              }`}
-            >
-              <div className="text-sm text-gray-400">{item.label}</div>
-              <div className="text-2xl font-bold">{item.value}</div>
-
-              <div className={`mt-2 text-xs ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
-                {item.label === "الإيرادات" && `تعادل تقريبي عند: ${breakEvenRevenue}`}
-                {item.label === "التكاليف" && `ضغط تكاليف: ${revenue > 0 ? Math.round(costPressureRatio * 100) : 0}%`}
-                {item.label === "الربح" && `جودة صافي: ${revenue > 0 ? Math.round(netCashQuality * 100) : 0}%`}
-                {item.label === "هامش الربح %" && `هامش أمان: ${safetyMarginPct}%`}
-              </div>
-            </div>
-          ))}
-        </section>
-
-<section className={cardClass}>
-  <h2 className="text-xl font-semibold mb-4">
-    مؤشر جودة الربح
-  </h2>
-
-  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
-    <div className="text-center">
-      <div className="text-4xl font-bold">
-        {profitQualityScore}/100
-      </div>
-      <div className={`mt-1 text-sm font-semibold ${
-        profitQualityScore >= 75
-          ? "text-green-400"
-          : profitQualityScore >= 50
-          ? "text-yellow-400"
-          : "text-red-400"
-      }`}>
-        {profitQualityLabel}
-      </div>
-    </div>
-
-    <div className="sm:col-span-2">
-      <p className={darkMode ? "text-gray-300" : "text-gray-700"}>
-        يقيس هذا المؤشر مدى استدامة الربح الحالي من خلال تحليل
-        الهامش التشغيلي، ضغط التكاليف، تركّز الإيرادات،
-        واستقرار الأداء عبر الزمن.
-      </p>
-
-      <ul className={`mt-3 text-sm space-y-1 ${
-        darkMode ? "text-gray-400" : "text-gray-600"
-      }`}>
-        <li>• هامش الربح الحالي: {margin}%</li>
-        <li>• ضغط التكاليف: {Math.round(costPressureRatio * 100)}%</li>
-        <li>• أعلى تركّز منتج: {topShare}%</li>
-        <li>• تذبذب الأداء: {volatility}</li>
-      </ul>
-    </div>
-  </div>
-
-  <p className={`mt-4 text-xs ${
-    darkMode ? "text-gray-500" : "text-gray-500"
-  }`}>
-    * هذا المؤشر تحليلي استرشادي ويُعرض ضمن التقرير لأغراض
-    الفهم والتقييم فقط، ولا يمثل توصية مباشرة.
-  </p>
-</section>
+        {pdfError && <p role="alert" className="loss">{pdfError}</p>}
+        <nav className="report-jumps" aria-label="أقسام التقرير المتقدم" data-html2canvas-ignore>
+          <a href="#inputs">البيانات الأساسية</a><a href="#summary">الملخص</a>
+          <a href="#periods">الفترات</a><a href="#products">المنتجات</a><a href="#scenarios">السيناريوهات</a>
+        </nav>
 
         {/* Inputs */}
-        <section className={cardClass}>
+        <section id="inputs" className={cardClass}>
           <h2 className="text-xl font-semibold mb-4">البيانات الأساسية</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -706,6 +464,133 @@ const profitQualityLabel =
           </div>
         </section>
 
+        {hasCoreData ? <>
+        {/* Executive Snapshot */}
+        <section id="summary" className={cardClass}>
+          <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(200px,0.45fr)]">
+            <div>
+              <h2 className="text-xl font-semibold mb-2">الملخص التنفيذي</h2>
+              <p>
+                {narrative}
+              </p>
+            </div>
+
+            <div className="min-w-0">
+              <div
+                className="rounded-xl p-4 border theme-border"
+              >
+                <div className="text-xs muted">
+                  الحالة
+                </div>
+                <div className="text-lg font-bold mt-1">{statusBadge.label}</div>
+
+                <div className="mt-3 text-xs muted">
+                  مؤشر الصحة
+                </div>
+                <div className="text-2xl font-bold">{healthScore}/100</div>
+
+                <div className="mt-3 text-xs muted">
+                  المخاطر
+                </div>
+                <div className="text-lg font-semibold">{riskLevel}</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <div className="rounded-xl p-4 border theme-border">
+              <div className="muted">نقطة التعادل</div>
+              <div className="text-xl font-bold mt-1">{breakEvenRevenue}</div>
+            </div>
+            <div className="rounded-xl p-4 border theme-border">
+              <div className="muted">هامش الأمان</div>
+              <div className="text-xl font-bold mt-1">{safetyMarginPct}%</div>
+            </div>
+            <div className="rounded-xl p-4 border theme-border">
+              <div className="muted">تركيز المنتجات</div>
+              <div className="text-xl font-bold mt-1">{Math.round(concentrationIndex * 100)}%</div>
+            </div>
+            <div className="rounded-xl p-4 border theme-border">
+              <div className="muted">الاتجاه</div>
+              <div className="text-xl font-bold mt-1">{trend}</div>
+            </div>
+          </div>
+        </section>
+
+        {/* Summary Cards */}
+        <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[
+            { label: "الإيرادات", value: revenue },
+            { label: "التكاليف", value: costs },
+            { label: "الربح", value: profit },
+            { label: "هامش الربح %", value: margin },
+          ].map((item, idx) => (
+            <div
+              key={idx}
+              className={cardClass}
+            >
+              <div className="text-sm muted">{item.label}</div>
+              <div className="text-2xl font-bold">{item.value}</div>
+
+              <div className="mt-2 text-xs muted">
+                {item.label === "الإيرادات" && `تعادل تقريبي عند: ${breakEvenRevenue}`}
+                {item.label === "التكاليف" && `ضغط تكاليف: ${revenue > 0 ? Math.round(costPressureRatio * 100) : 0}%`}
+                {item.label === "الربح" && `جودة صافي: ${revenue > 0 ? Math.round(netCashQuality * 100) : 0}%`}
+                {item.label === "هامش الربح %" && `هامش أمان: ${safetyMarginPct}%`}
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section className={cardClass}>
+          <h2 className="text-xl font-semibold mb-4">
+            مؤشر جودة الربح
+          </h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+            <div className="text-center">
+              <div className="text-4xl font-bold">
+                {profitQualityScore}/100
+              </div>
+              <div className={`mt-1 text-sm font-semibold ${
+                profitQualityScore >= 75
+                  ? "gain"
+                  : profitQualityScore >= 50
+                  ? "caution"
+                  : "loss"
+              }`}>
+                {profitQualityLabel}
+              </div>
+            </div>
+
+            <div className="sm:col-span-2">
+              <p>
+                يقيس هذا المؤشر مدى استدامة الربح الحالي من خلال تحليل
+                الهامش التشغيلي، ضغط التكاليف، تركّز الإيرادات،
+                واستقرار الأداء عبر الزمن.
+              </p>
+
+              <ul className="mt-3 text-sm space-y-1 muted">
+                <li>• هامش الربح الحالي: {margin}%</li>
+                <li>• ضغط التكاليف: {Math.round(costPressureRatio * 100)}%</li>
+                <li>• أعلى تركّز منتج: {topShare}%</li>
+                <li>• تذبذب الأداء: {volatility}</li>
+              </ul>
+            </div>
+          </div>
+
+          <p className="mt-4 text-xs muted">
+            * هذا المؤشر تحليلي استرشادي ويُعرض ضمن التقرير لأغراض
+            الفهم والتقييم فقط، ولا يمثل توصية مباشرة.
+          </p>
+        </section>
+
+        </> : <section id="summary" className="report-panel">
+          <h2>الملخص التنفيذي</h2>
+          <p className="muted mt-2">أدخل الإيرادات أو التكاليف أعلاه لعرض الملخص ومؤشرات الربح.</p>
+        </section>}
+
+        {hasCoreData && <>
         {/* Cash Flow */}
         <section className={cardClass}>
           <h2 className="text-xl font-semibold mb-6">مؤشر التدفق المالي</h2>
@@ -715,14 +600,14 @@ const profitQualityLabel =
               <YAxis />
               <Tooltip />
               <ReferenceLine y={0} stroke="#9ca3af" />
-              <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+              <Bar name="القيمة" dataKey="value" radius={[8, 8, 0, 0]}>
                 {cashFlowChart.map((_, i) => (
                   <Cell key={i} fill={cashColors[i % cashColors.length]} />
                 ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
-          <p className={`mt-4 text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+          <p className="mt-4 text-sm muted">
             {profit > 0
               ? "إشارة تنفيذية: النشاط يولد صافي تدفق إيجابي ضمن الفترة الحالية، ما يعزز القدرة على التوسع أو بناء احتياطي."
               : profit < 0
@@ -740,13 +625,12 @@ const profitQualityLabel =
               {sensitivityOptions.map((opt) => (
                 <button
                   key={opt}
+                  aria-pressed={sensitivityRate === opt}
                   onClick={() => setSensitivityRate(opt)}
                   className={`rounded-lg px-3 py-2 text-sm border ${
                     sensitivityRate === opt
                       ? "bg-blue-600 text-white border-blue-600"
-                      : darkMode
-                      ? "hover:bg-gray-800 border-gray-700"
-                      : "hover:bg-gray-100 border-gray-300"
+                      : "secondary-button"
                   }`}
                 >
                   ±{Math.round(opt * 100)}%
@@ -761,7 +645,7 @@ const profitQualityLabel =
               <YAxis />
               <Tooltip />
               <ReferenceLine y={0} stroke="#9ca3af" />
-              <Bar dataKey="net" radius={[8, 8, 0, 0]}>
+              <Bar name="صافي التدفق" dataKey="net" radius={[8, 8, 0, 0]}>
                 {sensitivityData.map((r, i) => (
                   <Cell key={i} fill={r.delta >= 0 ? "#10b981" : "#ef4444"} />
                 ))}
@@ -772,7 +656,7 @@ const profitQualityLabel =
           <div className="mt-6 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className={darkMode ? "text-gray-300" : "text-gray-700"}>
+                <tr>
                   <th className="text-right py-2">السيناريو</th>
                   <th className="text-right py-2">صافي التدفق</th>
                   <th className="text-right py-2">التغير عن الأساس</th>
@@ -782,19 +666,17 @@ const profitQualityLabel =
                 {sensitivityData.map((r, idx) => (
                   <tr
                     key={idx}
-                    className={darkMode ? "border-t border-gray-800" : "border-t"}
+                    className="border-t theme-border"
                   >
                     <td className="py-3">{r.scenario}</td>
                     <td className="py-3">{r.net}</td>
                     <td
                       className={`py-3 font-semibold ${
                         r.delta > 0
-                          ? "text-green-400"
+                          ? "gain"
                           : r.delta < 0
-                          ? "text-red-400"
-                          : darkMode
-                          ? "text-gray-300"
-                          : "text-gray-700"
+                          ? "loss"
+                          : ""
                       }`}
                     >
                       {r.delta > 0 ? `+${r.delta}` : `${r.delta}`}
@@ -805,7 +687,7 @@ const profitQualityLabel =
             </table>
           </div>
 
-          <p className={`mt-4 text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+          <p className="mt-4 text-sm muted">
             يعرض هذا القسم أثر تغيّر افتراضي بنسبة ±{Math.round(sensitivityRate * 100)}% على صافي التدفق.
             {topShare >= 70
               ? " ملاحظة: مع تركّز الإيرادات على منتج واحد، تصبح الحساسية التشغيلية أعلى من المعتاد."
@@ -813,15 +695,15 @@ const profitQualityLabel =
           </p>
         </section>
 
+        </>}
+
         {/* Periods (Editable) + Time Series LineChart */}
-        <section className={cardClass}>
+        <section id="periods" className={cardClass}>
           <div className="flex flex-wrap items-center justify-between gap-y-3 mb-4">
             <h2 className="text-xl font-semibold">التدفق المالي عبر الزمن</h2>
-            <button
+            <button data-html2canvas-ignore
               onClick={addPeriod}
-              className={`rounded-lg border px-4 py-2 text-sm ${
-                darkMode ? "hover:bg-gray-800" : "hover:bg-gray-100"
-              }`}
+              className="rounded-lg border px-4 py-2 text-sm secondary-button"
             >
               + إضافة فترة
             </button>
@@ -830,7 +712,7 @@ const profitQualityLabel =
             {periods.map((p) => (
               <div key={p.id} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label htmlFor={`period-${p.id}`} className="text-xs text-gray-400">الفترة</label>
+                  <label htmlFor={`period-${p.id}`} className="text-xs muted">الفترة</label>
                   <input id={`period-${p.id}`}
                     value={p.period}
                     onChange={(e) => updatePeriod(p.id, "period", e.target.value)}
@@ -838,7 +720,7 @@ const profitQualityLabel =
                   />
                 </div>
                 <div>
-                  <label htmlFor={`period-revenue-${p.id}`} className="text-xs text-gray-400">إيرادات الفترة</label>
+                  <label htmlFor={`period-revenue-${p.id}`} className="text-xs muted">إيرادات الفترة</label>
                   <input id={`period-revenue-${p.id}`}
                     type="number"
                     value={p.revenue}
@@ -847,7 +729,7 @@ const profitQualityLabel =
                   />
                 </div>
                 <div>
-                  <label htmlFor={`period-costs-${p.id}`} className="text-xs text-gray-400">تكاليف الفترة</label>
+                  <label htmlFor={`period-costs-${p.id}`} className="text-xs muted">تكاليف الفترة</label>
                   <input id={`period-costs-${p.id}`}
                     type="number"
                     value={p.costs}
@@ -890,7 +772,7 @@ const profitQualityLabel =
             </LineChart>
           </ResponsiveContainer>
 
-          <p className={`mt-4 text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+          <p className="mt-4 text-sm muted">
             تشخيص الاتجاه: <span className="font-semibold">{trend}</span> —{" "}
             {trend === "تحسن"
               ? " الأداء يتحسن عبر الزمن (إشارة إيجابية للاستمرارية)."
@@ -903,14 +785,12 @@ const profitQualityLabel =
         </section>
 
         {/* Products (Editable) + BarChart */}
-        <section className={cardClass}>
+        <section id="products" className={cardClass}>
           <div className="flex flex-wrap items-center justify-between gap-y-3 mb-4">
             <h2 className="text-xl font-semibold">مساهمة المنتجات في الإيرادات</h2>
-            <button
+            <button data-html2canvas-ignore
               onClick={addProduct}
-              className={`rounded-lg border px-4 py-2 text-sm ${
-                darkMode ? "hover:bg-gray-800" : "hover:bg-gray-100"
-              }`}
+              className="rounded-lg border px-4 py-2 text-sm secondary-button"
             >
               + إضافة منتج
             </button>
@@ -920,7 +800,7 @@ const profitQualityLabel =
             {products.map((p) => (
               <div key={p.id} className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor={`product-${p.id}`} className="text-xs text-gray-400">اسم المنتج</label>
+                  <label htmlFor={`product-${p.id}`} className="text-xs muted">اسم المنتج</label>
                   <input id={`product-${p.id}`}
                     value={p.name}
                     onChange={(e) => updateProduct(p.id, "name", e.target.value)}
@@ -928,7 +808,7 @@ const profitQualityLabel =
                   />
                 </div>
                 <div>
-                  <label htmlFor={`share-${p.id}`} className="text-xs text-gray-400">% من الإيرادات</label>
+                  <label htmlFor={`share-${p.id}`} className="text-xs muted">% من الإيرادات</label>
                   <input id={`share-${p.id}`}
                     type="number"
                     value={p.share}
@@ -945,7 +825,7 @@ const profitQualityLabel =
               <XAxis dataKey="name" />
               <YAxis />
               <Tooltip />
-              <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+              <Bar name="القيمة" dataKey="value" radius={[8, 8, 0, 0]}>
                 {productRevenueChart.map((_, i) => (
                   <Cell key={i} fill={productColors[i % productColors.length]} />
                 ))}
@@ -953,7 +833,7 @@ const profitQualityLabel =
             </BarChart>
           </ResponsiveContainer>
 
-          <p className={`mt-3 text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+          <p className="mt-3 text-sm muted">
             قراءة محفظة المنتجات: أعلى تركّز حاليًا ={" "}
             <span className="font-semibold">{topShare}%</span>.{" "}
             {topShare >= 70
@@ -961,15 +841,16 @@ const profitQualityLabel =
               : "مستوى التركّز ضمن نطاق مقبول نسبيًا."}
           </p>
 
-          <p className={`mt-2 text-xs ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+          <p className="mt-2 text-xs muted">
             * القيم أعلاه تمثل توزيعًا حسابيًا للإيرادات على المنتجات بناءً على النِسب المدخلة، لغرض العرض التحليلي فقط.
           </p>
         </section>
 
         {/* Scenarios */}
-        <section className={cardClass}>
+        <section id="scenarios" className={cardClass}>
           <h2 className="text-xl font-semibold mb-6">تحليل السيناريوهات</h2>
 
+          {hasCoreData ? <>
           <ResponsiveContainer width="100%" height={320}>
             <BarChart data={scenarios}>
               <XAxis dataKey="name" />
@@ -983,35 +864,37 @@ const profitQualityLabel =
             </BarChart>
           </ResponsiveContainer>
 
-          <p className={`mt-3 text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+          <p className="mt-3 text-sm muted">
             السيناريوهات تعطي “حدود قرار” واضحة:
             {profit >= 0
               ? " الوضع الأساسي إيجابي، لكن سيناريو الضغط يوضح مدى تحملك للصدمات."
               : " الوضع الأساسي سلبي، وسيناريو الضغط يحدد حجم الخطر إذا ساءت الظروف."}
           </p>
 
-          <p className={`mt-3 text-xs ${darkMode ? "text-gray-400" : "text-gray-500"}`}>
+          <p className="mt-3 text-xs muted">
             * السيناريوهات أعلاه تعكس افتراضات حسابية للمقارنة فقط، ولا تُعد توصية مباشرة أو غير مباشرة.
           </p>
+          </> : <p className="empty-chart">أدخل إيراداتك وتكاليفك لعرض مقارنة السيناريوهات.</p>}
         </section>
 
+        {hasCoreData && <>
         {/* Decision Signals */}
         <section className={cardClass}>
           <h2 className="text-xl font-semibold mb-4">إشارات القرار</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className={`rounded-xl p-4 border ${darkMode ? "border-gray-800" : "border-gray-200"}`}>
+            <div className="rounded-xl p-4 border theme-border">
               <div className="text-sm font-semibold mb-3">✅ نقاط قوة</div>
-              <ul className={`text-sm space-y-2 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+              <ul className="text-sm space-y-2">
                 {strengths.map((s, i) => (
                   <li key={i}>• {s}</li>
                 ))}
               </ul>
             </div>
 
-            <div className={`rounded-xl p-4 border ${darkMode ? "border-gray-800" : "border-gray-200"}`}>
+            <div className="rounded-xl p-4 border theme-border">
               <div className="text-sm font-semibold mb-3">⚠️ إشارات تحتاج متابعة</div>
-              <ul className={`text-sm space-y-2 ${darkMode ? "text-gray-300" : "text-gray-700"}`}>
+              <ul className="text-sm space-y-2">
                 {warnings.map((w, i) => (
                   <li key={i}>• {w}</li>
                 ))}
@@ -1019,7 +902,7 @@ const profitQualityLabel =
             </div>
           </div>
 
-          <p className={`mt-4 text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+          <p className="mt-4 text-sm muted">
             محور التركيز الحالي: <span className="font-semibold">{focusAxis}</span> —{" "}
             يُستحسن استخدام هذا القسم لتحديد 1–3 إجراءات تنفيذية قصيرة المدى.
           </p>
@@ -1028,21 +911,21 @@ const profitQualityLabel =
         {/* Guidance */}
         <section className={cardClass}>
           <h2 className="text-lg font-semibold mb-3">قراءة تحليلية إرشادية</h2>
-          <p className={darkMode ? "text-gray-300" : "text-gray-700"}>{guidance}</p>
+          <p>{guidance}</p>
 
-          <p className={`mt-3 text-sm ${darkMode ? "text-gray-400" : "text-gray-600"}`}>
+          <p className="mt-3 text-sm muted">
             هذا العرض ذو طابع معلوماتي وتحليلي فقط، ولا يمثل توصية مباشرة أو غير مباشرة، ولا يُقصد به توجيه قرار مالي أو استثماري.
           </p>
 
-          <p className={`mt-2 text-xs ${darkMode ? "text-gray-500" : "text-gray-500"}`}>
+          <p className="mt-2 text-xs muted">
             ملاحظة: النتائج تعتمد على القيم المدخلة ونطاقها، وقد تختلف القراءة الفعلية وفق تفاصيل محاسبية وتشغيلية غير ممثلة هنا.
           </p>
         </section>
 
+        </>}
+
         {/* Notes – Page Level (واحد فقط في أسفل الصفحة) */}
-        <section className={cardClass}>
-          <NotesBox sectionTitle="ملاحظاتك حول هذا التقرير التحليلي" />
-        </section>
+        <NotesBox sectionTitle="ملاحظاتك حول هذا التقرير التحليلي" />
       </div>
     </main>
   );

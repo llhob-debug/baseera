@@ -1,9 +1,12 @@
+import { tickerCoins, tickerSeconds, type Quote } from "@/lib/market";
+
 type Coin = { id: string; name: string; symbol: string; platforms: Record<string, string> };
 type Point = [number, number];
-const aliases = new Map(Object.entries({
+const aliases = new Map<string, string>(tickerCoins.map((coin) => [coin.name, coin.id]));
+for (const [alias, id] of Object.entries({
   "بيتكوين": "bitcoin", "بتكوين": "bitcoin", "إيثريوم": "ethereum", "ايثريوم": "ethereum",
   "إيثيريوم": "ethereum", "سولانا": "solana", "دوجكوين": "dogecoin", "ريبل": "ripple",
-}));
+})) aliases.set(alias, id);
 
 class ProviderError extends Error {
   constructor(readonly status: number) { super("CoinGecko"); }
@@ -47,8 +50,31 @@ async function search(input: string) {
       : fields.some((field) => field.includes(query)) ? 3 : 4;
     if (rank < 4) hits.push({ id: coin.id, name: coin.name, symbol: coin.symbol, networks, rank });
   }
-  hits.sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id));
+  const featured = new Set(tickerCoins.map((coin) => coin.id));
+  hits.sort((a, b) => a.rank - b.rank || Number(featured.has(b.id)) - Number(featured.has(a.id)) || a.id.localeCompare(b.id));
   return { matches: hits.slice(0, 60), total: hits.length };
+}
+
+type ProviderQuote = { usd?: number; usd_24h_change?: number | null; last_updated_at?: number };
+
+async function ticker() {
+  const params = new URLSearchParams({
+    ids: tickerCoins.map((coin) => coin.id).join(","),
+    vs_currencies: "usd", include_24hr_change: "true", include_last_updated_at: "true",
+  });
+  const prices = await upstream<Record<string, ProviderQuote>>("/simple/price?" + params, tickerSeconds);
+  const quotes: Quote[] = [];
+  for (const coin of tickerCoins) {
+    const raw = prices[coin.id];
+    if (!raw || typeof raw.usd !== "number" || !Number.isFinite(raw.usd) || raw.usd <= 0 ||
+        typeof raw.last_updated_at !== "number" || !Number.isFinite(raw.last_updated_at) || raw.last_updated_at <= 0) continue;
+    quotes.push({ ...coin, price: raw.usd,
+      change24h: typeof raw.usd_24h_change === "number" && Number.isFinite(raw.usd_24h_change) ? raw.usd_24h_change : null,
+      updatedAt: raw.last_updated_at * 1000,
+    });
+  }
+  if (!quotes.length) throw new ProviderError(503);
+  return Response.json({ quotes }, { headers: { "Cache-Control": "public, max-age=30, s-maxage=600, stale-while-revalidate=120" } });
 }
 
 function points(data: Point[] | undefined): Point[] {
@@ -63,6 +89,7 @@ export async function GET(request: Request) {
   const id = params.get("id");
   const days = params.get("days");
   try {
+    if (params.get("view") === "ticker") return await ticker();
     if (q && q.length <= 200) return Response.json(await search(q));
     if (!id || id.length > 200 || id === "." || id === ".." || !["1", "7", "30"].includes(days || "")) {
       return Response.json({ error: "تحقق من اسم العملة والفترة." }, { status: 400 });
