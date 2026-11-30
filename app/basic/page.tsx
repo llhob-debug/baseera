@@ -3,144 +3,86 @@
 import { useState } from "react";
 import Link from "next/link";
 import NotesBox from "@/app/components/NotesBox";
+import { financialNumber } from "@/lib/financial-number";
+import { usePeriodInputs } from "@/lib/use-period-inputs";
+
+const money = new Intl.NumberFormat("ar-SA", { maximumFractionDigits: 2 });
+const smallNumber = new Intl.NumberFormat("ar-SA", { maximumSignificantDigits: 2 });
+const show = (n: number) => n !== 0 && Math.abs(n) < 0.01 ? smallNumber.format(n) : money.format(n);
+const pct = (n: number) => show(n) + "٪";
 
 export default function BasicAnalysisPage() {
-  /* ===== Inputs ===== */
-  const [revenue, setRevenue] = useState<number>(0);
-  const [costs, setCosts] = useState<number>(0);
+  const { revenue, costs, setRevenue, setCosts } = usePeriodInputs();
+  const [target, setTarget] = useState("");
+  const parsedSales = financialNumber(revenue);
+  const parsedCosts = financialNumber(costs);
+  const complete = parsedSales !== null && parsedCosts !== null;
+  const sales = parsedSales ?? 0;
+  const spending = parsedCosts ?? 0;
+  const profit = sales - spending;
+  const margin = sales > 0 ? profit / sales * 100 : NaN;
+  const costPerHundred = sales > 0 ? spending / sales * 100 : NaN;
+  const targetRate = financialNumber(target, 0, 100);
+  const targetValid = targetRate !== null;
+  const ceiling = sales * (1 - (targetRate ?? 0) / 100);
+  const difference = spending - ceiling;
+  const targetGap = Math.abs(difference) < Number.EPSILON * Math.max(1, spending, ceiling) * 4 ? 0 : difference;
+  const invalid = (revenue !== "" && parsedSales === null) || (costs !== "" && parsedCosts === null);
 
-  /* ===== Calculations ===== */
-  const profit = revenue - costs;
-  const margin = revenue > 0 ? Math.round((profit / revenue) * 100) : 0;
-
-  /* ===== Guidance ===== */
-  let guidance =
-    "أدخل الإيرادات والتكاليف لعرض قراءة تجريبية مبسطة للوضع المالي الحالي.";
-
-  if (revenue > 0 || costs > 0) {
-    if (profit > 0) {
-      guidance =
-        "تشير القيم المدخلة إلى وجود فائض تشغيلي وفق قراءة توضيحية مبسطة لهذه الفترة.";
-    } else if (profit === 0) {
-      guidance =
-        "تشير القيم المدخلة إلى نقطة تعادل بين الإيرادات والتكاليف ضمن قراءة أساسية.";
-    } else {
-      guidance =
-        "تشير القيم المدخلة إلى أن التكاليف تتجاوز الإيرادات وفق قراءة أولية غير تفصيلية.";
-    }
-  }
-
-  const inputClass = "report-input";
-  const cardClass = "report-panel";
-
-  return (
-    <main id="main-content" className="report-page">
-      <div className="mx-auto max-w-4xl report-stack">
-        <header className="section-heading">
-          <h1>القراءة الأساسية</h1>
-          <p>أدخل إيرادات الفترة وتكاليفها لحساب صافي الربح وهامشه.</p>
-        </header>
-
-        {/* Inputs */}
-        <section className={cardClass}>
-          <h2 className="text-lg font-semibold mb-4">البيانات الأساسية</h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div>
-              <label htmlFor="revenue" className="text-sm font-medium">الإيرادات</label>
-              <input id="revenue"
-                type="number"
-                min={0}
-                value={revenue}
-                onChange={(e) =>
-                  setRevenue(Math.max(0, Number(e.target.value)))
-                }
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="costs" className="text-sm font-medium">التكاليف</label>
-              <input id="costs"
-                type="number"
-                min={0}
-                value={costs}
-                onChange={(e) =>
-                  setCosts(Math.max(0, Number(e.target.value)))
-                }
-                className={inputClass}
-              />
-            </div>
-          </div>
+  return <main id="main-content" className="report-page">
+    <div className="mx-auto max-w-4xl report-stack">
+      <header className="section-heading">
+        <h1>القراءة الأساسية</h1>
+        <p>كم تبقّى من مبيعاتك بعد التكاليف؟ أدخل رقمين من الفترة نفسها وبالعملة نفسها.</p>
+      </header>
+      <section className="report-panel">
+        <h2>بيانات الفترة</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div><label htmlFor="revenue">الإيرادات</label>
+            <input id="revenue" type="text" inputMode="decimal" dir="auto" placeholder="مثل ١٠٬٠٠٠" className="report-input" value={revenue} aria-invalid={revenue !== "" && parsedSales === null || undefined} onChange={e => setRevenue(e.target.value)} /></div>
+          <div><label htmlFor="costs">إجمالي التكاليف</label>
+            <input id="costs" type="text" inputMode="decimal" dir="auto" placeholder="مثل ٨٬٠٠٠" className="report-input" value={costs} aria-invalid={costs !== "" && parsedCosts === null || undefined} onChange={e => setCosts(e.target.value)} /></div>
+        </div>
+        <p className="mt-3 text-sm muted">تشمل التكاليف ما يخص هذه الفترة من شراء وتشغيل وأجور وغيرها. ينتقل الرقمان معك بين التقارير داخل علامة التبويب هذه.</p>
+      </section>
+      {!complete ? <section className="report-panel">
+        <h2>كيف أقرأ النتيجة؟</h2>
+        <p role="status" className="mt-2">{invalid ? "تحقّق من المبلغ في الحقل المعلّم. استخدم رقمًا موجبًا أو صفرًا، مثل ١٬٢٠٠٫٥٠." : "أكمل الإيرادات والتكاليف لعرض نتيجتك. يمكنك إدخال صفر إذا لم توجد إيرادات أو تكاليف."}</p>
+        <details className="mt-3"><summary className="cursor-pointer font-bold">شاهد مثالًا محلولًا</summary>
+          <p className="mt-2 muted">إذا كانت المبيعات ١٠٬٠٠٠ والتكاليف ٨٬٠٠٠، يتبقّى ٢٬٠٠٠. أي أن من كل ١٠٠ من المبيعات تذهب ٨٠ للتكاليف ويتبقّى ٢٠.</p>
+        </details>
+      </section> : <>
+        <section className="report-panel" aria-labelledby="result-title">
+          <h2 id="result-title">ماذا تعني أرقامك؟</h2>
+          <dl className="price-metrics">
+            <div><dt>{profit < 0 ? "خسارة الفترة" : "ربح الفترة"}</dt><dd className={profit > 0 ? "gain" : profit < 0 ? "loss" : ""}><bdi>{show(Math.abs(profit))}</bdi></dd></div>
+            <div><dt>هامش الربح</dt><dd><bdi>{Number.isFinite(margin) ? pct(margin) : "غير معرّف"}</bdi></dd></div>
+            <div><dt>حالة الفترة</dt><dd>{sales === 0 && spending === 0 ? "دون نشاط" : profit > 0 ? "ربح" : profit < 0 ? "خسارة" : "تعادل"}</dd></div>
+          </dl>
+          <p className="mt-4">{sales === 0
+            ? spending > 0 ? "سجّلت تكاليف دون مبيعات. راجع إن كانت تكاليف الفترة تخص مبيعات ستُسجّل في فترة أخرى." : "لم تُسجّل مبيعات أو تكاليف في هذه الفترة."
+            : !Number.isFinite(costPerHundred) || !Number.isFinite(margin) ? "الفارق بين المبلغين أكبر من نطاق عرض النسب. تحقق من وحدات القياس المدخلة." : <>من كل ١٠٠ من الإيرادات تستهلك التكاليف <bdi>{show(costPerHundred)}</bdi>.
+              {" "}{profit < 0 ? <>تزيد التكلفة على المبيعات بمقدار <bdi>{show(Math.abs(margin))}</bdi> لكل ١٠٠.</> : profit > 0 ? <>يتبقّى لك <bdi>{show(margin)}</bdi> بعد التكاليف التي أدخلتها.</> : "غطّت المبيعات التكاليف بالكامل."}</>}</p>
+          <p className="mt-2 text-sm muted">الربح محسوب من البنود التي أدخلتها. رصيد النقد يتأثر أيضًا بمواعيد التحصيل والسداد.</p>
         </section>
-
-        {/* Results */}
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className={cardClass}>
-            <div className="text-sm muted">النتيجة</div>
-            <div
-              className={`text-2xl font-bold ${
-                profit > 0
-                  ? "gain"
-                  : profit < 0
-                  ? "loss"
-                  : ""
-              }`}
-            >
-              {profit.toLocaleString("ar-SA")}
-            </div>
-          </div>
-
-          <div className={cardClass}>
-            <div className="text-sm muted">هامش الربح</div>
-            <div className="text-2xl font-bold">{revenue > 0 ? margin + "%" : "—"}</div>
-          </div>
-
-          <div className={cardClass}>
-            <div className="text-sm muted">الحالة</div>
-            <div className="text-lg font-semibold">
-              {revenue === 0 && costs === 0 ? "بانتظار البيانات" : profit > 0 ? "فائض" : profit === 0 ? "تعادل" : "عجز"}
-            </div>
-          </div>
-        </section>
-
-        {/* Guidance */}
-        <section className={cardClass}>
-          <h2 className="text-lg font-semibold mb-2">قراءة إرشادية</h2>
-          <p>
-            {guidance}
-          </p>
-          <p
-            className="mt-3 text-sm muted"
-          >
-            هذه القراءة لأغراض تجريبية فقط ولا تمثل توصية مالية أو استثمارية.
-          </p>
-        </section>
-
-        {/* ✅ Notes Box — واحد فقط في أسفل الصفحة */}
-        <NotesBox sectionTitle="ملاحظاتك حول القراءة الأساسية" />
-
-        {/* CTA */}
-        <section
-          className={cardClass}
-        >
-          <h3 className="text-lg font-semibold mb-2">
-            هل ترغب في استكشاف قراءة موسعة؟
-          </h3>
-          <p
-            className="text-sm mb-4 muted"
-          >
-            المستوى التالي يضيف أبعادًا تشخيصية أوسع.
-          </p>
-
-          <Link
-            href="/intermediate"
-            className="primary-button"
-          >
-            استكشاف القراءة الموسعة
-          </Link>
-        </section>
-      </div>
-    </main>
-  );
+        {sales > 0 && <section className="report-panel">
+          <h2>كم يمكن أن أنفق لتحقيق هامشي المستهدف؟</h2>
+          <p className="mt-2 muted">اختر الهامش الذي تريده لنفس حجم الإيرادات لمعرفة الحد الأعلى للتكاليف.</p>
+          <label htmlFor="target-margin" className="mt-3 block">هامش الربح المستهدف (٪)</label>
+          <input id="target-margin" className="report-input sm:max-w-64" type="text" inputMode="decimal" dir="auto" placeholder="مثل ٢٥" value={target} onChange={e => setTarget(e.target.value)} />
+          {target !== "" && <p role="status" className="mt-3">{targetValid
+            ? <>سقف التكاليف لتحقيق هذا الهامش هو <strong><bdi>{show(ceiling)}</bdi></strong>. {targetGap > 0
+              ? <>تحتاج إلى خفض التكاليف بمقدار <strong><bdi>{show(targetGap)}</bdi></strong> عند ثبات الإيرادات.</>
+              : targetGap < 0 ? <>تكاليفك الحالية أقل من السقف بمقدار <bdi>{show(-targetGap)}</bdi>.</> : "تكاليفك الحالية عند السقف المستهدف."}</>
+            : "اختر نسبة بين ٠٪ و١٠٠٪."}</p>}
+        </section>}
+      </>}
+      <section className="report-panel">
+        <h2>هل تحسّن الربح عن الفترة الماضية؟</h2>
+        <p className="mt-2 mb-4 muted">أضف أرقام الفترة السابقة لتعرف مقدار التغيّر وما يعود منه إلى المبيعات أو التكاليف.</p>
+        <Link href="/intermediate" className="primary-button">قارن فترتين</Link>
+      </section>
+      <NotesBox sectionTitle="ملاحظاتك حول القراءة الأساسية" />
+    </div>
+  </main>;
 }

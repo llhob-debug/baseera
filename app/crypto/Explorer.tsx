@@ -67,14 +67,72 @@ function DirectoryTitle({ id }: { id: string }) {
   return <CoinTitle coin={coin ?? { id, name: id, symbol: "" }} />;
 }
 
+const declinePercent = new Intl.NumberFormat("ar-SA", { style: "percent", maximumSignificantDigits: 4 });
+
+function measureDrawdown(prices: Point[]) {
+  let peak = prices[0];
+  let deepest: { fraction: number; peak: Point; trough: Point } | null = null;
+  for (let i = 1; i < prices.length; i++) {
+    const sample = prices[i];
+    if (peak[1] > 0) {
+      const fraction = Math.max(0, (peak[1] - sample[1]) / peak[1]);
+      if (!deepest || fraction > deepest.fraction) deepest = { fraction, peak, trough: sample };
+    }
+    if (sample[1] >= peak[1]) peak = sample;
+  }
+  return deepest;
+}
+
+function downloadPrices(id: string, days: number, prices: Point[]) {
+  const csv = ["timestamp_utc,price_usd", ...prices.map(([time, value]) => new Date(time).toISOString() + "," + value)].join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv, "\r\n"], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  const coin = id.replace(/[^A-Za-z0-9_-]+/g, "-").slice(0, 100) || "coin";
+  link.href = url;
+  link.download = "baseera-" + coin + "-" + days + "d-" + new Date(prices[prices.length - 1][0]).toISOString().slice(0, 10) + ".csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function PriceRiskDetails({ prices, id, days }: { prices: Point[]; id: string; days: number }) {
+  const drawdown = measureDrawdown(prices);
+  const peakPrice = Math.max(...prices.map(([, value]) => value));
+  const last = prices[prices.length - 1][1];
+  const gap = prices.length > 1 && peakPrice > 0 ? (peakPrice - last) / peakPrice : null;
+  const decline = drawdown && drawdown.fraction > 0 ? drawdown : null;
+  const recovery = decline && prices.find(([time, value]) => time > decline.trough[0] && value >= decline.peak[1]);
+
+  return <details id="price-risk" className="mt-5 border-t theme-border pt-3">
+    <summary className="cursor-pointer py-2 font-bold focus-visible:outline">تحليل متقدم للسعر وتنزيل البيانات</summary>
+    <p className="muted text-sm">أقصى تراجع هو أكبر هبوط نسبي من قمة إلى قاع جاء بعدها، محسوبًا من القراءات المتاحة داخل الفترة.</p>
+    <dl className="price-metrics">
+      <div><dt>أقصى تراجع مرصود</dt><dd className={decline ? "loss" : undefined}><bdi>{drawdown ? declinePercent.format(drawdown.fraction) : "غير متاح"}</bdi></dd></div>
+      <div><dt>بُعد آخر سعر عن أعلى سعر في الفترة</dt><dd><bdi>{gap === null ? "غير متاح" : declinePercent.format(gap)}</bdi></dd></div>
+      <div><dt>عدد القراءات السعرية</dt><dd>{integers.format(prices.length)}</dd></div>
+    </dl>
+    {decline ? <div className="period-reading">
+      <h3>مسار أكبر هبوط</h3>
+      <p>بلغ السعر <bdi>{dollar(decline.peak[1])}</bdi> في {marketDate.format(decline.peak[0])}، ثم انخفض إلى <bdi>{dollar(decline.trough[1])}</bdi> في {marketDate.format(decline.trough[0])} بتوقيت الرياض.</p>
+      <p>{recovery ? "عاد السعر إلى مستوى تلك القمة لأول مرة بعد القاع في " + marketDate.format(recovery[0]) + " بتوقيت الرياض." : "لم يُرصد تعافٍ إلى مستوى تلك القمة قبل نهاية الفترة."}</p>
+    </div> : <p className="chart-caption">{drawdown ? "لم يظهر هبوط بين قمة وقراءة لاحقة خلال هذه الفترة." : "يتطلب حساب التراجع سعرًا موجبًا تتبعه قراءة في وقت لاحق."}</p>}
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <button type="button" className="secondary-button px-4 py-2 text-sm font-bold" onClick={() => downloadPrices(id, days, prices)}>تنزيل الأسعار بصيغة CSV</button>
+      <span className="muted text-sm">يتضمن الملف توقيت كل قراءة وفق UTC والسعر بالدولار.</span>
+    </div>
+  </details>;
+}
+
 function PriceHistory({ id, days }: { id: string; days: number }) {
   const { data, error, retry } = useMarketData<Chart>("/api/crypto?id=" + encodeURIComponent(id) + "&days=" + days);
   const gradientId = useId().replace(/:/g, "");
   if (!data) return <Status error={error} retry={retry} />;
   if (!data.prices.length) return <p role="status" className="market-status">لا تتوفر أسعار لهذه الفترة.</p>;
-  const first = data.prices[0];
-  const last = data.prices[data.prices.length - 1];
-  const values = data.prices.map((p) => p[1]);
+  const prices = Array.from(new Map(data.prices)).sort(([a], [b]) => a - b);
+  const first = prices[0];
+  const last = prices[prices.length - 1];
+  const values = prices.map((p) => p[1]);
   const change = first[1] > 0 && last[0] > first[0] ? (last[1] - first[1]) / first[1] : null;
   const short = last[0] - first[0] < days * 86400000 * 0.9;
   const metrics = [
@@ -91,7 +149,7 @@ function PriceHistory({ id, days }: { id: string; days: number }) {
     </dl>
     {last[0] > first[0] && <div dir="ltr" role="group" aria-label="الرسم التاريخي للسعر بالدولار" className="price-chart">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data.prices.map(([time, value]) => ({ time, value }))} margin={{ top: 10, right: 10, bottom: 4, left: 0 }}>
+        <AreaChart data={prices.map(([time, value]) => ({ time, value }))} margin={{ top: 10, right: 10, bottom: 4, left: 0 }}>
           <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--chart)" stopOpacity={0.23} />
             <stop offset="100%" stopColor="var(--chart)" stopOpacity={0.015} />
@@ -118,6 +176,7 @@ function PriceHistory({ id, days }: { id: string; days: number }) {
     </div>}
     <p className="chart-caption">القراءات من {marketDate.format(first[0])} إلى {marketDate.format(last[0])} بتوقيت الرياض.
       {short && " السجل المتاح أقصر من الفترة المختارة."}</p>
+    <PriceRiskDetails prices={prices} id={id} days={days} />
   </>;
 }
 

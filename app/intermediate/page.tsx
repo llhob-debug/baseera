@@ -1,174 +1,177 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import NotesBox from "@/app/components/NotesBox";
+import { financialNumber as readAmount } from "@/lib/financial-number";
+import { usePeriodInputs } from "@/lib/use-period-inputs";
 
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-  ReferenceLine,
-} from "recharts";
+const amount = new Intl.NumberFormat("ar-SA", { maximumFractionDigits: 2 });
+const smallAmount = new Intl.NumberFormat("ar-SA", { maximumSignificantDigits: 2 });
+
+function format(value: number) {
+  return value !== 0 && Math.abs(value) < 0.01 ? smallAmount.format(value) : amount.format(value);
+}
+
+function signed(value: number) {
+  return value > 0 ? "+" + format(value) : format(value);
+}
+
+function difference(a: number, b: number) {
+  // Round at the precision of the entered operands, so 1.2 − 1.1 and 1.1 − 1 agree.
+  const precision = Math.max(decimalPlaces(a), decimalPlaces(b));
+  return precision <= 100 ? Number((a - b).toFixed(precision)) : a - b;
+}
+
+function decimalPlaces(value: number) {
+  const [mantissa, exponent] = String(value).split("e");
+  const digits = mantissa.split(".")[1]?.length ?? 0;
+  return Math.max(0, digits - Number(exponent ?? 0));
+}
+
+function readPeriod(revenueInput: string, costsInput: string) {
+  const revenue = readAmount(revenueInput);
+  const costs = readAmount(costsInput);
+  if (revenue === null || costs === null) return null;
+  const result = difference(revenue, costs);
+  const ratio = revenue > 0 ? (result / revenue) * 100 : null;
+  return { revenue, costs, result, margin: ratio !== null && Number.isFinite(ratio) ? ratio : null };
+}
+
+type Period = NonNullable<ReturnType<typeof readPeriod>>;
+
+function nextStep(now: Period, previous: Period) {
+  const change = difference(now.result, previous.result);
+  if (change < 0) return "للعودة إلى نتيجة الفترة السابقة مع ثبات التكاليف الحالية، تحتاج إلى إيرادات إضافية قدرها " + format(-change) + ".";
+  if (now.result < 0) return "ما زالت التكاليف تتجاوز الإيرادات. تغطية الفجوة تحتاج إلى إيرادات إضافية قدرها " + format(-now.result) + " إذا ثبتت التكاليف.";
+  if (change > 0 && now.margin !== null && previous.margin !== null && now.margin < previous.margin)
+    return "تحسنت النتيجة بالمبلغ وتراجع الهامش. راجع تكلفة كل عملية بيع لمعرفة سبب انخفاض العائد من كل مئة من الإيرادات.";
+  if (change > 0 && now.revenue > previous.revenue)
+    return "راجع عدد المبيعات ومتوسط سعر البيع لتعرف أيهما ساهم في زيادة الإيرادات، وهل يمكن تكرار هذه الزيادة.";
+  if (change > 0) return "افحص بنود التكاليف التي انخفضت. تحقّق مما إذا كان الوفر متكررًا أو ناتجًا عن تأجيل مصروف إلى الفترة القادمة.";
+  if (now.revenue !== previous.revenue) return "تغيّرت الإيرادات والتكاليف بالمقدار نفسه، فبقيت النتيجة ثابتة. قارن هوامش الفترتين لتعرف كم احتفظ النشاط من إيراداته.";
+  return "تطابقت المجاميع في الفترتين. قارن تفاصيل المبيعات وبنود المصروفات إذا أردت معرفة ما إذا عوّض تغيرُ بندٍ تغيرَ بندٍ آخر.";
+}
+
+function MoneyField({ id, label, value, setValue, readOnly }: {
+  id: string; label: string; value: string; setValue: (value: string) => void; readOnly: boolean;
+}) {
+  const invalid = value !== "" && readAmount(value) === null;
+  return <div className="min-w-0">
+    <label className="text-sm font-semibold" htmlFor={id}>{label}</label>
+    <input className="report-input" id={id} type="text" dir="auto" inputMode="decimal"
+      readOnly={readOnly} value={value} placeholder="٠" aria-invalid={invalid || undefined}
+      aria-describedby={invalid ? id + "-error" : undefined} onChange={(e) => setValue(e.target.value)} />
+    {invalid && <p id={id + "-error"} className="mt-1 text-sm loss">أدخل مبلغًا موجبًا أو صفرًا ضمن النطاق الحسابي.</p>}
+  </div>;
+}
+
+function Comparison({ now, previous }: { now: Period; previous: Period }) {
+  const salesEffect = difference(now.revenue, previous.revenue);
+  const costEffect = difference(previous.costs, now.costs);
+  const change = difference(now.result, previous.result);
+  const points = now.margin !== null && previous.margin !== null ? difference(now.margin, previous.margin) : null;
+  const drivers = [
+    { label: "أثر تغيّر الإيرادات", effect: salesEffect },
+    { label: "أثر تغيّر التكاليف", effect: costEffect },
+  ];
+  const largest = Math.max(Math.abs(salesEffect), Math.abs(costEffect));
+  return <>
+    <section className="report-panel" aria-labelledby="comparison-heading">
+      <h2 id="comparison-heading">ما الذي غيّر نتيجة النشاط؟</h2>
+      <p className="my-3 text-lg font-bold">
+        {change === 0 ? "بقيت النتيجة ثابتة" : (change > 0 ? "تحسّنت النتيجة بمقدار " : "تراجعت النتيجة بمقدار ") + format(Math.abs(change))}
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {drivers.map(({ label, effect }) => <div key={label} className="rounded-lg bg-[var(--soft)] p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="text-sm">{label}</span>
+            <bdi className={"font-bold " + (effect > 0 ? "gain" : effect < 0 ? "loss" : "")}>{signed(effect)}</bdi>
+          </div>
+          <div aria-hidden="true" className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--line)]">
+            <div className="h-full rounded-full" style={{
+              width: (largest ? 100 * Math.abs(effect) / largest : 0) + "%",
+              backgroundColor: effect < 0 ? "var(--loss)" : "var(--gain)",
+            }} />
+          </div>
+        </div>)}
+      </div>
+      <p className="muted mt-3 text-sm">الزيادة في الإيرادات ترفع النتيجة، والزيادة في التكاليف تخفضها. مجموع الأثرين يساوي التغيّر بين الفترتين.</p>
+      <h3 className="mb-1 mt-5 font-bold">ما الذي يستحق المراجعة؟</h3>
+      <p>{nextStep(now, previous)}</p>
+    </section>
+
+    <section className="report-panel" aria-labelledby="period-details">
+      <h2 id="period-details">تفاصيل المقارنة</h2>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-start text-sm">
+          <caption className="sr-only">المبالغ والهامش في الفترتين السابقة والحالية</caption>
+          <thead><tr className="muted">
+            <th className="p-2 text-start" scope="col">المؤشر</th><th className="p-2" scope="col">السابقة</th>
+            <th className="p-2" scope="col">الحالية</th><th className="p-2" scope="col">التغيّر</th>
+          </tr></thead>
+          <tbody>{[
+            { label: "الإيرادات", prev: format(previous.revenue), cur: format(now.revenue), delta: signed(salesEffect) },
+            { label: "التكاليف", prev: format(previous.costs), cur: format(now.costs), delta: signed(difference(now.costs, previous.costs)) },
+            { label: "النتيجة", prev: format(previous.result), cur: format(now.result), delta: signed(change) },
+            { label: "الهامش", prev: previous.margin === null ? "—" : format(previous.margin) + "٪",
+              cur: now.margin === null ? "—" : format(now.margin) + "٪", delta: points === null ? "—" : signed(points) + " نقطة" },
+          ].map(({ label, prev, cur, delta }) => <tr key={label} className="border-t border-[var(--line)]">
+            <th scope="row" className="p-2 text-start font-semibold">{label}</th>
+            <td className="p-2 text-center"><bdi>{prev}</bdi></td><td className="p-2 text-center"><bdi>{cur}</bdi></td>
+            <td className="p-2 text-center"><bdi>{delta}</bdi></td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-sm muted">فرق الهامش معروض بالنقاط المئوية.{points === null && " يتطلب حسابه إيرادات موجبة في كلتا الفترتين."}</p>
+    </section>
+  </>;
+}
 
 export default function IntermediateAnalysisPage() {
-  /* ===== Inputs ===== */
-  const [revenue, setRevenue] = useState<number>(0);
-  const [costs, setCosts] = useState<number>(0);
-
-  /* ===== Calculations ===== */
-  const profit = revenue - costs;
-  const margin = revenue > 0 ? Math.round((profit / revenue) * 100) : 0;
-
-  /* ===== Cash Flow Chart ===== */
-  const cashFlowChart = [
-    { name: "الإيرادات", value: revenue },
-    { name: "التكاليف", value: costs },
-    { name: "الصافي", value: profit },
+  const { revenue, costs, setRevenue, setCosts } = usePeriodInputs();
+  const [previousRevenue, setPreviousRevenue] = useState("");
+  const [previousCosts, setPreviousCosts] = useState("");
+  const [sample, setSample] = useState(false);
+  const fields = [
+    { id: "revenue", label: "إيرادات الفترة الحالية", value: sample ? "1200" : revenue, setValue: setRevenue },
+    { id: "costs", label: "تكاليف الفترة الحالية", value: sample ? "1080" : costs, setValue: setCosts },
+    { id: "previous-revenue", label: "إيرادات الفترة السابقة", value: sample ? "1000" : previousRevenue, setValue: setPreviousRevenue },
+    { id: "previous-costs", label: "تكاليف الفترة السابقة", value: sample ? "800" : previousCosts, setValue: setPreviousCosts },
   ];
-
-  /* ===== Revenue Distribution (تقريبي) ===== */
-  const revenueDistribution = useMemo(() => {
-    if (revenue <= 0) return [];
-    return [
-      { name: "مصدر رئيسي", value: Math.round(revenue * 0.6) },
-      { name: "مصادر ثانوية", value: Math.round(revenue * 0.25) },
-      { name: "مصادر أخرى", value: Math.round(revenue * 0.15) },
-    ];
-  }, [revenue]);
-
-  /* ===== 🔒 Performance Fragility Indicator (Paid) ===== */
-  const fragility = useMemo(() => {
-    if (revenue <= 0) return "غير قابل للتقييم";
-    if (profit <= 0) return "هش";
-    if (margin < 15) return "حساس";
-    return "متماسك";
-  }, [revenue, profit, margin]);
-
-  const fragilityText = {
-    متماسك:
-      "الأداء الحالي يحقق فائضًا مع هامش مقبول نسبيًا، ما يشير إلى قدرة أفضل على امتصاص التقلبات البسيطة.",
-    حساس:
-      "رغم وجود فائض، إلا أن هامش الربح محدود، ما يجعل الأداء حساسًا لأي تغير بسيط في التكاليف.",
-    هش:
-      "الأداء الحالي لا يتحمل الصدمات التشغيلية، وقد يؤدي أي تغير محدود إلى عجز.",
-    "غير قابل للتقييم":
-      "البيانات غير كافية لتقييم هشاشة الأداء.",
-  } as const;
-
-  const colors = ["#2563eb", "#16a34a", "#f59e0b"];
-
-  const inputClass = "report-input";
-  const cardClass = "report-panel";
-
-  return (
-    <main id="main-content" className="report-page">
-      <div className="mx-auto max-w-5xl report-stack">
-        <header className="section-heading">
-          <h1>القراءة الموسّعة</h1>
-          <p>اقرأ أثر الإيرادات والتكاليف على التدفق المالي وهامش الربح.</p>
-        </header>
-
-        {/* Inputs */}
-        <section className={cardClass}>
-          <h2 className="text-lg font-semibold mb-4">البيانات الأساسية</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div>
-              <label htmlFor="revenue" className="text-sm font-medium">الإيرادات</label>
-              <input id="revenue"
-                type="number"
-                min={0}
-                value={revenue}
-                onChange={(e) =>
-                  setRevenue(Math.max(0, Number(e.target.value)))
-                }
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label htmlFor="costs" className="text-sm font-medium">التكاليف</label>
-              <input id="costs"
-                type="number"
-                min={0}
-                value={costs}
-                onChange={(e) =>
-                  setCosts(Math.max(0, Number(e.target.value)))
-                }
-                className={inputClass}
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Cash Flow */}
-        <section className={cardClass}>
-          <h2 className="text-lg font-semibold mb-4">مؤشر التدفق المالي</h2>
-          {revenue > 0 || costs > 0 ? <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={cashFlowChart}>
-              <XAxis dataKey="name" />
-              <YAxis />
-              <Tooltip />
-              <ReferenceLine y={0} stroke="#9ca3af" />
-              <Bar name="القيمة" dataKey="value" radius={[6, 6, 0, 0]}>
-                {cashFlowChart.map((_, i) => (
-                  <Cell key={i} fill={colors[i]} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer> : <p className="empty-chart">أدخل الإيرادات أو التكاليف لعرض الرسم.</p>}
-        </section>
-
-        {/* Revenue Distribution */}
-        <section className={cardClass}>
-          <h2 className="text-lg font-semibold mb-4">
-            توزيع افتراضي لمصادر الإيرادات
-          </h2>
-          <p className="muted mb-4 text-sm">يفترض المثال توزيع الإيرادات بنسبة ٦٠٪ و٢٥٪ و١٥٪. أدخل نسب منتجاتك الفعلية في التقرير المتقدم.</p>
-          {revenue > 0 ? <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={revenueDistribution}>
-              <XAxis dataKey="name" />
-              <YAxis />
-              <Tooltip />
-              <Bar name="القيمة" dataKey="value" radius={[6, 6, 0, 0]}>
-                {revenueDistribution.map((_, i) => (
-                  <Cell key={i} fill={colors[i]} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer> : <p className="empty-chart">أدخل الإيرادات لعرض التوزيع الافتراضي.</p>}
-        </section>
-
-        {/* Performance Fragility */}
-        <section
-          className={cardClass}
-        >
-          <h2 className="text-lg font-semibold mb-2">
-            مؤشر هشاشة الأداء
-          </h2>
-
-          <div className="text-2xl font-bold mb-3">
-            {fragility === "متماسك" && "🟢 أداء متماسك"}
-            {fragility === "حساس" && "🟡 أداء حساس"}
-            {fragility === "هش" && "🔴 أداء هش"}
-            {fragility === "غير قابل للتقييم" && "—"}
-          </div>
-
-          <p className="text-sm muted">
-            {fragilityText[fragility]}
-          </p>
-
-          <p className="mt-3 text-xs muted">
-            * في التحليل المتقدم يتم تحليل هشاشة الأداء بدقة أعلى وربطها بجودة
-            الربح والاتجاه الزمني والمخاطر التشغيلية.
-          </p>
-        </section>
-
-        {/* Notes Box – واحد فقط في أسفل الصفحة */}
-        <NotesBox sectionTitle="القراءة الموسعة" />
-      </div>
-    </main>
-  );
+  const now = readPeriod(fields[0].value, fields[1].value);
+  const previous = readPeriod(fields[2].value, fields[3].value);
+  return <main id="main-content" className="report-page">
+    <div className="mx-auto max-w-5xl report-stack">
+      <header className="section-heading">
+        <h1>القراءة الموسّعة</h1>
+        <p>قارن نتيجتي فترتين واعرف كم أضاف تغيّر الإيرادات وكم استهلك تغيّر التكاليف.</p>
+      </header>
+      <section className="report-panel">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2>بيانات الفترتين</h2>
+          {(sample || fields.every((f) => f.value === "")) && <button className="secondary-button px-3 py-2 text-sm"
+            onClick={() => setSample(!sample)}>{sample ? "العودة إلى بياناتي" : "جرّب مثالًا بالأرقام"}</button>}
+        </div>
+        {sample && <p role="status" className="my-2 font-semibold text-[var(--accent)]">تُعرض الآن أرقام مثال توضيحي.</p>}
+        <p className="mb-4 mt-2 text-sm muted">اختر فترتين متساويتين في المدة، مثل شهرين، واستخدم العملة نفسها وبنود التكاليف نفسها. أدخل الصفر عند انعدام المبلغ.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {fields.map((field) => <MoneyField key={field.id} {...field} readOnly={sample} />)}
+        </div>
+      </section>
+      <section className="report-panel" aria-labelledby="current-result">
+        <h2 id="current-result">نتيجة الفترة الحالية</h2>
+        {now ? <>
+          <dl className="mt-3 grid grid-cols-2 gap-3">
+            <div><dt className="muted text-sm">{now.result < 0 ? "الخسارة" : now.result > 0 ? "الربح" : "النتيجة"}</dt>
+              <dd className={"text-2xl font-bold " + (now.result < 0 ? "loss" : now.result > 0 ? "gain" : "")}><bdi>{format(Math.abs(now.result))}</bdi></dd></div>
+            <div><dt className="muted text-sm">الهامش</dt><dd className="text-2xl font-bold"><bdi>{now.margin === null ? "—" : format(now.margin) + "٪"}</bdi></dd></div>
+          </dl>
+          <p className="mt-3 text-sm muted">النتيجة تساوي الإيرادات مطروحًا منها التكاليف التي أدخلتها. {now.margin === null ? "يتطلب حساب الهامش إيرادات موجبة." : "الهامش هو نسبة هذه النتيجة إلى الإيرادات."}</p>
+          {!previous && <p className="mt-3">أكمل إيرادات وتكاليف الفترة السابقة لتعرف ما الذي تغيّر.</p>}
+        </> : <p className="empty-chart mt-3">أدخل إيرادات وتكاليف الفترة الحالية لعرض نتيجتها وهامشها.</p>}
+      </section>
+      {now && previous && <Comparison now={now} previous={previous} />}
+      <NotesBox sectionTitle="القراءة الموسعة" />
+    </div>
+  </main>;
 }

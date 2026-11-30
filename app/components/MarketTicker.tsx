@@ -72,8 +72,8 @@ export default function MarketTicker() {
       {quotes.map((q) => <Link key={q.id} href={"/crypto?coin=" + q.id} prefetch={false} tabIndex={copy ? -1 : undefined} className="tick" dir="rtl"
         aria-label={q.name + " " + q.symbol + "، " + dollar(q.price) + (q.change24h === null ? "" : "، تغيّر ٢٤ ساعة " + signedChange(q.change24h / 100))}>
         <span className="tick-name">{q.name} <bdi>{q.symbol}</bdi></span>
-        <bdi className="tick-price">{dollar(q.price)}</bdi>
-        <bdi className={q.change24h === null ? "muted" : q.change24h < 0 ? "loss" : q.change24h > 0 ? "gain" : "muted"}>
+        <bdi dir="ltr" className="tick-price">{dollar(q.price)}</bdi>
+        <bdi dir="ltr" className={"tick-change " + (q.change24h === null ? "muted" : q.change24h < 0 ? "loss" : q.change24h > 0 ? "gain" : "muted")}>
           {q.change24h === null ? "—" : signedChange(q.change24h / 100)}
         </bdi>
       </Link>)}
@@ -83,7 +83,7 @@ export default function MarketTicker() {
     <div className="ticker-inner">
       <div className="ticker-caption">
         <strong>أسعار العملات</strong>
-        <span>التغيّر في ٢٤ ساعة</span>
+        <span>تغيّر ٢٤ ساعة</span>
       </div>
       {quotes.length ? <div className={"ticker-window" + (quotes.length < 5 ? " static" : paused ? " paused" : "")} dir="rtl">
         <div className="ticker-run">{group(false)}{group(true)}</div>
